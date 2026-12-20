@@ -192,10 +192,11 @@
         // Large curved wooden bow with clean spacing
         '<path d="M19.8 5.2 C27.8 9.8 27.8 22.2 19.8 26.8" fill="none" stroke="#8C5A3C" stroke-width="3.2" stroke-linecap="round"/>' +
         '<path d="M20.6 6.4 C26.6 10.6 26.6 21.4 20.6 25.6" fill="none" stroke="#B87D56" stroke-width="1.3" stroke-linecap="round"/>' +
-        '<line x1="19.6" y1="6.0" x2="19.6" y2="26.0" stroke="#CBD5E1" stroke-width="1.2"/>' +
-        // Wooden arrow + iron arrowhead + white fletching
+        // Drawn bowstring (subtle "<" chevron)
+        '<polyline points="19.6,6.0 16.8,15.8 19.6,26.0" fill="none" stroke="#5B6575" stroke-width="1.15" stroke-linejoin="round" opacity="0.72"/>' +
+        // Wooden arrow + crisp team-colored fletching + iron arrowhead
         '<line x1="15.0" y1="16.0" x2="27.2" y2="14.6" stroke="#8C5A3C" stroke-width="2.1" stroke-linecap="round"/>' +
-        '<path d="M14.2 14.0 L17.6 15.8 L14.6 18.0 Z" fill="#FFFDF8"/>' +
+        '<path d="M13.6 13.6 L17.4 15.7 L14.2 18.4 L15.2 16.0 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="0.6" stroke-linejoin="round"/>' +
         '<path d="M25.4 12.0 L30.6 14.2 L25.8 17.0 Z" fill="#5B6575" stroke="#CBD5E1" stroke-width="0.6" stroke-linejoin="round"/>' +
         "</svg>"
     },
@@ -221,23 +222,32 @@
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Side-profile galloping horse tail + legs
-        '<path d="M6.6 19.2 C3.8 18.8 2.2 21.4 3.4 24.4 C4.8 22.8 6.2 22.2 7.6 21.0 Z" fill="#6E442B"/>' +
-        '<path d="M8.8 21.6 L5.2 27.4" stroke="#8C5A3C" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<path d="M11.6 22.2 L10.2 28.2" stroke="#8C5A3C" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M17.2 21.8 L20.6 27.4" stroke="#B87D56" stroke-width="2.5" stroke-linecap="round"/>' +
-        '<path d="M19.8 20.6 L24.6 24.8" stroke="#8C5A3C" stroke-width="2.4" stroke-linecap="round"/>' +
-        // Flowing horse body, neck, ears & mane
-        '<path d="M6.6 19.2 C6.8 16.0 10.6 15.6 15.6 16.0 C18.0 13.6 19.4 9.6 21.4 8.2 L22.2 5.4 L23.8 7.8 C25.6 8.6 26.8 10.6 27.4 12.6 C27.6 13.8 26.2 14.6 24.8 14.2 L22.8 13.4 C22.0 16.0 21.6 19.4 19.6 21.6 C16.6 23.2 10.2 23.6 6.6 19.2 Z" fill="#B87D56" stroke="#FFFDF8" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<path d="M17.0 15.2 C18.2 12.4 19.4 10.0 20.8 8.8 C19.6 11.4 19.2 13.6 18.6 15.4 Z" fill="#6E442B"/>' +
-        // Saddle cloth & knight rider
-        '<path d="M10.4 16.0 H16.6 L16.2 20.8 H10.8 Z" fill="currentColor"/>' +
-        '<path d="M10.4 16.0 C10.4 11.4 12.0 9.6 13.8 9.6 C15.6 9.6 17.0 11.4 17.0 16.0 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.1"/>' +
-        '<path d="M11.2 9.2 C11.2 5.8 12.6 4.8 14.2 4.8 C15.8 4.8 17.2 5.8 17.2 9.2 C17.2 10.8 16.0 11.6 14.2 11.6 C12.4 11.6 11.2 10.8 11.2 9.2 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.1"/>' +
-        // Long lance with iron tip & crisp team triangular pennant
-        '<line x1="7.2" y1="15.0" x2="26.4" y2="9.2" stroke="#8C5A3C" stroke-width="2.1" stroke-linecap="round"/>' +
-        '<path d="M25.2 9.9 L22.6 14.8 L21.8 10.8 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="0.7" stroke-linejoin="round"/>' +
-        '<path d="M25.0 7.4 L30.8 7.8 L26.0 11.4 Z" fill="#5B6575" stroke="#CBD5E1" stroke-width="0.6" stroke-linejoin="round"/>' +
+        // Flowing dark horse tail
+        '<path d="M6.4 19.2 C3.4 18.6 1.8 21.2 2.8 24.4 C4.4 22.8 5.8 22.0 7.4 20.8 Z" fill="#6E442B"/>' +
+        // 4 tapered galloping legs (thick thigh -> narrow hoof)
+        '<path d="M7.6 20.6 L10.2 21.4 L6.4 27.6 L4.6 27.0 Z" fill="#8C5A3C"/>' +
+        '<path d="M10.4 21.4 L12.8 21.8 L11.4 28.4 L9.6 28.2 Z" fill="#8C5A3C"/>' +
+        '<path d="M16.2 20.8 L18.8 20.4 L22.0 27.0 L20.2 27.6 Z" fill="#B87D56"/>' +
+        '<path d="M18.6 19.8 L21.0 19.0 L25.6 23.6 L24.2 24.8 Z" fill="#8C5A3C"/>' +
+        // Dark hooves
+        '<circle cx="5.4" cy="27.4" r="1.1" fill="#4E3120"/>' +
+        '<circle cx="10.4" cy="28.3" r="1.1" fill="#4E3120"/>' +
+        '<circle cx="21.2" cy="27.3" r="1.1" fill="#4E3120"/>' +
+        '<circle cx="25.0" cy="24.2" r="1.1" fill="#4E3120"/>' +
+        // Horse body, graceful neck, pointed ear & clear unobstructed muzzle
+        '<path d="M6.2 19.2 C6.4 15.8 10.6 15.4 15.8 16.0 C18.2 13.6 19.8 9.8 21.8 8.2 L22.8 5.2 L24.3 7.6 C26.2 8.2 27.6 10.4 28.4 12.6 C28.6 13.8 27.0 14.8 25.4 14.2 L23.4 13.4 C22.4 16.2 21.8 19.6 19.6 21.6 C16.6 23.2 9.8 23.6 6.2 19.2 Z" fill="#B87D56" stroke="#FFFDF8" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M17.2 15.2 C18.4 12.4 19.8 9.8 21.2 8.6 C20.0 11.4 19.4 13.6 18.8 15.4 Z" fill="#6E442B"/>' +
+        // Saddle cloth
+        '<path d="M9.8 16.0 H16.6 L16.2 20.6 H10.2 Z" fill="currentColor"/>' +
+        // Knight rider matching infantry (crested helm + T-visor + shoulders)
+        '<path d="M9.2 16.2 C9.2 11.6 10.8 10.0 13.4 10.0 C16.0 10.0 17.6 11.6 17.6 16.2 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.15"/>' +
+        '<path d="M12.4 4.2 C11.8 2.2 14.6 1.8 15.2 4.0 L13.4 4.8 Z" fill="var(--team-dark, currentColor)"/>' +
+        '<path d="M10.2 8.6 C10.2 5.2 11.6 4.2 13.4 4.2 C15.2 4.2 16.6 5.2 16.6 8.6 C16.6 10.2 15.2 11.2 13.4 11.2 C11.6 11.2 10.2 10.2 10.2 8.6 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.15"/>' +
+        '<path d="M11.6 7.8 H15.2 M13.4 7.8 V10.2" stroke="var(--team-dark, #334155)" stroke-width="1.2" stroke-linecap="round"/>' +
+        // Lance held low across rider's waist -> angled slightly forward-up clear of horse face
+        '<line x1="7.4" y1="18.6" x2="26.4" y2="15.8" stroke="#8C5A3C" stroke-width="2.0" stroke-linecap="round"/>' +
+        '<path d="M25.4 16.2 L23.0 20.6 L22.0 16.8 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="0.65" stroke-linejoin="round"/>' +
+        '<path d="M25.6 14.0 L31.2 15.0 L26.0 17.8 Z" fill="#5B6575" stroke="#CBD5E1" stroke-width="0.6" stroke-linejoin="round"/>' +
         "</svg>"
     },
     {
@@ -344,15 +354,19 @@
       projectile: "flame",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Diagonal side-view dragon: back scalloped bat wing
-        '<path d="M12.6 15.2 L5.8 4.4 L11.2 9.0 L13.8 5.8 L16.2 11.4 L19.0 9.0 L17.0 16.0 Z" fill="var(--team-dark, currentColor)" stroke="#FFFDF8" stroke-width="1.1" stroke-linejoin="round"/>' +
-        // Long sinuous tail with spear tip + S-curved neck + body
-        '<path d="M4.2 26.8 L6.2 23.8 L8.4 25.0 C10.4 23.8 11.2 21.8 12.0 20.0 C13.2 17.6 16.2 16.4 18.8 15.8 C20.8 13.8 20.2 11.2 22.8 9.2 L23.6 5.6 L25.6 8.2 L29.4 9.0 L27.6 11.8 L24.2 11.8 C22.8 13.6 23.4 16.6 21.2 19.6 C18.8 22.6 14.4 23.6 10.6 25.8 L8.6 27.6 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.2" stroke-linejoin="round"/>' +
-        // Front scalloped bat wing for unmistakable dragon silhouette even in grayscale
-        '<path d="M14.4 18.0 L8.2 10.2 L12.4 12.6 L14.4 10.0 L17.2 14.2 L18.2 18.6 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.0" stroke-linejoin="round"/>' +
-        '<path d="M8.6 10.8 L15.2 16.6 M14.2 10.8 L16.4 16.8" stroke="var(--team-dark, #334155)" stroke-width="1.0" stroke-linecap="round"/>' +
-        // Gold eye dot + horn highlight
-        '<circle cx="25.0" cy="9.4" r="1.2" fill="#FFE27A"/>' +
+        // Far mighty bat wing
+        '<path d="M12.4 15.6 L4.6 3.0 L10.2 8.2 L12.8 4.2 L15.8 10.4 L19.4 7.6 L17.6 15.8 Z" fill="var(--team-dark, currentColor)" stroke="#FFFDF8" stroke-width="1.0" stroke-linejoin="round"/>' +
+        // Stout majestic dragon body, thick chest, open jaw head, twin horns & spear-tipped tail
+        '<path d="M2.2 26.2 L4.4 22.8 L6.2 24.4 L7.6 25.0 C9.6 23.6 10.2 20.6 11.8 18.2 C13.8 15.0 17.6 14.0 20.4 13.8 C21.8 12.2 22.2 10.2 23.4 9.0 L21.2 4.4 L24.2 7.8 L25.6 4.8 L26.0 8.2 L30.6 9.4 L27.6 11.4 L30.0 13.0 L25.2 13.0 C24.6 15.0 24.0 17.6 22.0 20.4 C19.8 23.6 15.0 25.0 10.2 26.0 L7.2 26.8 L5.2 28.6 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.15" stroke-linejoin="round"/>' +
+        // Warm pale chest/belly plates (gives muscular dragon volume vs seahorse)
+        '<path d="M14.2 23.8 C18.2 22.6 21.4 20.2 22.8 16.6 C20.8 18.2 17.4 20.4 13.4 22.2 Z" fill="var(--team-dark, currentColor)" opacity="0.45"/>' +
+        // Tiny glowing mouth flame hint inside open jaw
+        '<path d="M26.6 11.2 L29.6 11.2 L27.6 12.4 Z" fill="#FFE27A"/>' +
+        // Powerful broad foreground bat wing with scalloped membrane & rib lines
+        '<path d="M13.6 18.6 L5.6 7.8 L10.8 11.4 L13.4 7.6 L16.8 13.2 L19.6 10.8 L19.0 19.0 Q16.2 18.0 13.6 18.6 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M6.4 8.6 L15.2 17.2 M13.4 8.6 L16.4 17.4" stroke="var(--team-dark, #334155)" stroke-width="1.05" stroke-linecap="round"/>' +
+        // Fierce golden eye + two back-swept horns
+        '<circle cx="25.6" cy="9.8" r="1.25" fill="#FFE27A"/>' +
         "</svg>"
     }
   ];

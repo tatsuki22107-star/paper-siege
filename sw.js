@@ -1,18 +1,18 @@
-const CACHE_NAME = "paper-siege-v8";
+const CACHE_NAME = "paper-siege-v9";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=8",
-  "./manifest.json?v=8",
-  "./apple-touch-icon.png?v=8",
-  "./icon-192.png?v=8",
-  "./icon-512.png?v=8",
-  "./icon.svg?v=8",
-  "./js/data.js?v=8",
-  "./js/sound.js?v=8",
-  "./js/renderer.js?v=8",
-  "./js/engine.js?v=8",
-  "./js/ui.js?v=8"
+  "./style.css?v=9",
+  "./manifest.json?v=9",
+  "./apple-touch-icon.png?v=9",
+  "./icon-192.png?v=9",
+  "./icon-512.png?v=9",
+  "./icon.svg?v=9",
+  "./js/data.js?v=9",
+  "./js/sound.js?v=9",
+  "./js/renderer.js?v=9",
+  "./js/engine.js?v=9",
+  "./js/ui.js?v=9"
 ];
 
 self.addEventListener("install", function (event) {

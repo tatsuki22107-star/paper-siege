@@ -1636,12 +1636,12 @@
         c.bezierCurveTo(26.6 - pull * 0.4, 10.6, 26.6 - pull * 0.4, 21.4, 20.6, 25.6);
         c.stroke();
 
-        // Bowstring + pulled wooden arrow + slate iron tip + white fletching
-        c.strokeStyle = ironLight;
-        c.lineWidth = 1.2;
+        // Drawn bowstring (subtle "<" chevron) + wooden arrow + crisp team fletching + iron tip
+        c.strokeStyle = iron;
+        c.lineWidth = 1.15;
         c.beginPath();
         c.moveTo(19.6, 6.0);
-        c.lineTo(19.6 - pull, 15.6);
+        c.lineTo(16.8 - pull, 15.8);
         c.lineTo(19.6, 26.0);
         c.stroke();
 
@@ -1651,13 +1651,17 @@
         c.moveTo(15.0 - pull, 16.0);
         c.lineTo(27.2 - pull, 14.6);
         c.stroke();
-        c.fillStyle = paperEdge;
+        c.fillStyle = main;
+        c.strokeStyle = paperEdge;
+        c.lineWidth = 0.6;
         c.beginPath();
-        c.moveTo(14.2 - pull, 14.0);
-        c.lineTo(17.6 - pull, 15.8);
-        c.lineTo(14.6 - pull, 18.0);
+        c.moveTo(13.6 - pull, 13.6);
+        c.lineTo(17.4 - pull, 15.7);
+        c.lineTo(14.2 - pull, 18.4);
+        c.lineTo(15.2 - pull, 16.0);
         c.closePath();
         c.fill();
+        c.stroke();
         c.fillStyle = iron;
         c.strokeStyle = ironLight;
         c.lineWidth = 0.6;
@@ -1683,49 +1687,54 @@
         // Tail
         c.fillStyle = woodDark;
         c.beginPath();
-        c.moveTo(6.6, 19.2);
-        c.bezierCurveTo(3.8, 18.8, 2.2, 21.4, 3.4, 24.4);
-        c.bezierCurveTo(4.8, 22.8, 6.2, 22.2, 7.6, 21.0);
+        c.moveTo(6.4, 19.2);
+        c.bezierCurveTo(3.4, 18.6, 1.8, 21.2, 2.8, 24.4);
+        c.bezierCurveTo(4.4, 22.8, 5.8, 22.0, 7.4, 20.8);
         c.closePath();
         c.fill();
 
-        // Running legs
-        c.strokeStyle = wood;
-        c.lineWidth = 2.6;
+        // 4 tapered galloping legs (thick thigh -> narrow hoof)
+        c.fillStyle = wood;
         c.beginPath();
-        c.moveTo(8.8, 21.6);
-        c.lineTo(5.2 - stride, 27.4);
-        c.moveTo(11.6, 22.2);
-        c.lineTo(10.2 + stride * 0.5, 28.2);
-        c.stroke();
-        c.strokeStyle = woodLight;
-        c.lineWidth = 2.5;
+        c.moveTo(7.6, 20.6); c.lineTo(10.2, 21.4); c.lineTo(6.4 - stride, 27.6); c.lineTo(4.6 - stride, 27.0);
+        c.closePath(); c.fill();
         c.beginPath();
-        c.moveTo(17.2, 21.8);
-        c.lineTo(20.6 + stride, 27.4);
-        c.stroke();
-        c.strokeStyle = wood;
-        c.lineWidth = 2.4;
+        c.moveTo(10.4, 21.4); c.lineTo(12.8, 21.8); c.lineTo(11.4 + stride * 0.5, 28.4); c.lineTo(9.6 + stride * 0.5, 28.2);
+        c.closePath(); c.fill();
+        c.fillStyle = woodLight;
         c.beginPath();
-        c.moveTo(19.8, 20.6);
-        c.lineTo(24.6 + stride * 0.6, 24.8);
-        c.stroke();
+        c.moveTo(16.2, 20.8); c.lineTo(18.8, 20.4); c.lineTo(22.0 + stride, 27.0); c.lineTo(20.2 + stride, 27.6);
+        c.closePath(); c.fill();
+        c.fillStyle = wood;
+        c.beginPath();
+        c.moveTo(18.6, 19.8); c.lineTo(21.0, 19.0); c.lineTo(25.6 + stride * 0.6, 23.6); c.lineTo(24.2 + stride * 0.6, 24.8);
+        c.closePath(); c.fill();
+        // Hooves
+        c.fillStyle = "#4E3120";
+        for (const [hx, hy] of [
+          [5.4 - stride, 27.4],
+          [10.4 + stride * 0.5, 28.3],
+          [21.2 + stride, 27.3],
+          [25.0 + stride * 0.6, 24.2]
+        ]) {
+          c.beginPath(); c.arc(hx, hy, 1.1, 0, Math.PI * 2); c.fill();
+        }
 
-        // Horse body, flowing neck, ear & muzzle
+        // Horse body, graceful neck, pointed ear & clear unobstructed muzzle
         c.fillStyle = woodLight;
         c.strokeStyle = paperEdge;
         c.lineWidth = 1.2;
         c.beginPath();
-        c.moveTo(6.6, 19.2);
-        c.bezierCurveTo(6.8, 16.0, 10.6, 15.6, 15.6, 16.0);
-        c.bezierCurveTo(18.0, 13.6, 19.4, 9.6, 21.4, 8.2);
-        c.lineTo(22.2, 5.4);
-        c.lineTo(23.8, 7.8);
-        c.bezierCurveTo(25.6, 8.6, 26.8, 10.6, 27.4, 12.6);
-        c.bezierCurveTo(27.6, 13.8, 26.2, 14.6, 24.8, 14.2);
-        c.lineTo(22.8, 13.4);
-        c.bezierCurveTo(22.0, 16.0, 21.6, 19.4, 19.6, 21.6);
-        c.bezierCurveTo(16.6, 23.2, 10.2, 23.6, 6.6, 19.2);
+        c.moveTo(6.2, 19.2);
+        c.bezierCurveTo(6.4, 15.8, 10.6, 15.4, 15.8, 16.0);
+        c.bezierCurveTo(18.2, 13.6, 19.8, 9.8, 21.8, 8.2);
+        c.lineTo(22.8, 5.2);
+        c.lineTo(24.3, 7.6);
+        c.bezierCurveTo(26.2, 8.2, 27.6, 10.4, 28.4, 12.6);
+        c.bezierCurveTo(28.6, 13.8, 27.0, 14.8, 25.4, 14.2);
+        c.lineTo(23.4, 13.4);
+        c.bezierCurveTo(22.4, 16.2, 21.8, 19.6, 19.6, 21.6);
+        c.bezierCurveTo(16.6, 23.2, 9.8, 23.6, 6.2, 19.2);
         c.closePath();
         c.fill();
         c.stroke();
@@ -1733,69 +1742,75 @@
         // Mane
         c.fillStyle = woodDark;
         c.beginPath();
-        c.moveTo(17.0, 15.2);
-        c.bezierCurveTo(18.2, 12.4, 19.4, 10.0, 20.8, 8.8);
-        c.bezierCurveTo(19.6, 11.4, 19.2, 13.6, 18.6, 15.4);
+        c.moveTo(17.2, 15.2);
+        c.bezierCurveTo(18.4, 12.4, 19.8, 9.8, 21.2, 8.6);
+        c.bezierCurveTo(20.0, 11.4, 19.4, 13.6, 18.8, 15.4);
         c.closePath();
         c.fill();
 
-        // Saddle cloth & knight rider
+        // Saddle cloth
         c.fillStyle = main;
         c.beginPath();
-        c.moveTo(10.4, 16.0);
-        c.lineTo(16.6, 16.0);
-        c.lineTo(16.2, 20.8);
-        c.lineTo(10.8, 20.8);
-        c.closePath();
-        c.fill();
+        c.moveTo(9.8, 16.0); c.lineTo(16.6, 16.0); c.lineTo(16.2, 20.6); c.lineTo(10.2, 20.6);
+        c.closePath(); c.fill();
 
+        // Knight rider matching infantry (shoulders + crested helm + T-visor)
         c.strokeStyle = paperEdge;
-        c.lineWidth = 1.1;
+        c.lineWidth = 1.15;
         c.beginPath();
-        c.moveTo(10.4, 16.0);
-        c.bezierCurveTo(10.4, 11.4, 12.0, 9.6, 13.8, 9.6);
-        c.bezierCurveTo(15.6, 9.6, 17.0, 11.4, 17.0, 16.0);
+        c.moveTo(9.2, 16.2);
+        c.bezierCurveTo(9.2, 11.6, 10.8, 10.0, 13.4, 10.0);
+        c.bezierCurveTo(16.0, 10.0, 17.6, 11.6, 17.6, 16.2);
         c.closePath();
         c.fill();
         c.stroke();
 
+        c.fillStyle = dark;
         c.beginPath();
-        c.moveTo(11.2, 9.2);
-        c.bezierCurveTo(11.2, 5.8, 12.6, 4.8, 14.2, 4.8);
-        c.bezierCurveTo(15.8, 4.8, 17.2, 5.8, 17.2, 9.2);
-        c.bezierCurveTo(17.2, 10.8, 16.0, 11.6, 14.2, 11.6);
-        c.bezierCurveTo(12.4, 11.6, 11.2, 10.8, 11.2, 9.2);
+        c.moveTo(12.4, 4.2);
+        c.bezierCurveTo(11.8, 2.2, 14.6, 1.8, 15.2, 4.0);
+        c.lineTo(13.4, 4.8);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = main;
+        c.beginPath();
+        c.moveTo(10.2, 8.6);
+        c.bezierCurveTo(10.2, 5.2, 11.6, 4.2, 13.4, 4.2);
+        c.bezierCurveTo(15.2, 4.2, 16.6, 5.2, 16.6, 8.6);
+        c.bezierCurveTo(16.6, 10.2, 15.2, 11.2, 13.4, 11.2);
+        c.bezierCurveTo(11.6, 11.2, 10.2, 10.2, 10.2, 8.6);
         c.closePath();
         c.fill();
         c.stroke();
+        if (!flash) {
+          c.strokeStyle = dark;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(11.6, 7.8); c.lineTo(15.2, 7.8);
+          c.moveTo(13.4, 7.8); c.lineTo(13.4, 10.2);
+          c.stroke();
+        }
 
-        // Long lance + team pennant + slate iron tip
+        // Lance held low across rider's waist -> forward-up clear of horse head & muzzle
         c.strokeStyle = wood;
-        c.lineWidth = 2.1;
+        c.lineWidth = 2.0;
         c.beginPath();
-        c.moveTo(7.2, 15.0);
-        c.lineTo(26.4, 9.2);
+        c.moveTo(7.4, 18.6);
+        c.lineTo(26.4, 15.8);
         c.stroke();
         c.fillStyle = main;
         c.strokeStyle = paperEdge;
-        c.lineWidth = 0.7;
+        c.lineWidth = 0.65;
         c.beginPath();
-        c.moveTo(25.2, 9.9);
-        c.lineTo(22.6, 14.8);
-        c.lineTo(21.8, 10.8);
-        c.closePath();
-        c.fill();
-        c.stroke();
+        c.moveTo(25.4, 16.2); c.lineTo(23.0, 20.6); c.lineTo(22.0, 16.8);
+        c.closePath(); c.fill(); c.stroke();
         c.fillStyle = iron;
         c.strokeStyle = ironLight;
         c.lineWidth = 0.6;
         c.beginPath();
-        c.moveTo(25.0, 7.4);
-        c.lineTo(30.8, 7.8);
-        c.lineTo(26.0, 11.4);
-        c.closePath();
-        c.fill();
-        c.stroke();
+        c.moveTo(25.6, 14.0); c.lineTo(31.2, 15.0); c.lineTo(26.0, 17.8);
+        c.closePath(); c.fill(); c.stroke();
         c.restore();
         break;
       }
@@ -1989,72 +2004,100 @@
 
         const wingLift = Math.sin(u.walkPhase * 2.5) * 3.4;
 
-        // Back scalloped bat wing
+        // Far mighty bat wing
         c.fillStyle = dark;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.1;
-        c.beginPath();
-        c.moveTo(12.6, 15.2);
-        c.lineTo(5.8, 4.4 + wingLift);
-        c.lineTo(11.2, 9.0 + wingLift * 0.65);
-        c.lineTo(13.8, 5.8 + wingLift * 0.8);
-        c.lineTo(16.2, 11.4 + wingLift * 0.4);
-        c.lineTo(19.0, 9.0 + wingLift * 0.5);
-        c.lineTo(17.0, 16.0);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        // Sinuous tail with spear tip + body + S-curved neck + horned sharp head
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.moveTo(4.2, 26.8);
-        c.lineTo(6.2, 23.8);
-        c.lineTo(8.4, 25.0);
-        c.bezierCurveTo(10.4, 23.8, 11.2, 21.8, 12.0, 20.0);
-        c.bezierCurveTo(13.2, 17.6, 16.2, 16.4, 18.8, 15.8);
-        c.bezierCurveTo(20.8, 13.8, 20.2, 11.2, 22.8, 9.2);
-        c.lineTo(23.6, 5.6);
-        c.lineTo(25.6, 8.2);
-        c.lineTo(29.4, 9.0);
-        c.lineTo(27.6, 11.8);
-        c.lineTo(24.2, 11.8);
-        c.bezierCurveTo(22.8, 13.6, 23.4, 16.6, 21.2, 19.6);
-        c.bezierCurveTo(18.8, 22.6, 14.4, 23.6, 10.6, 25.8);
-        c.lineTo(8.6, 27.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        // Front scalloped bat wing with rib lines
-        c.fillStyle = main;
         c.strokeStyle = paperEdge;
         c.lineWidth = 1.0;
         c.beginPath();
-        c.moveTo(14.4, 18.0);
-        c.lineTo(8.2, 10.2 - wingLift * 0.8);
-        c.lineTo(12.4, 12.6 - wingLift * 0.5);
-        c.lineTo(14.4, 10.0 - wingLift * 0.6);
-        c.lineTo(17.2, 14.2 - wingLift * 0.3);
-        c.lineTo(18.2, 18.6);
+        c.moveTo(12.4, 15.6);
+        c.lineTo(4.6, 3.0 + wingLift);
+        c.lineTo(10.2, 8.2 + wingLift * 0.65);
+        c.lineTo(12.8, 4.2 + wingLift * 0.8);
+        c.lineTo(15.8, 10.4 + wingLift * 0.45);
+        c.lineTo(19.4, 7.6 + wingLift * 0.5);
+        c.lineTo(17.6, 15.8);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Stout majestic dragon body, thick chest, open-jaw head, twin horns & spear-tipped tail
+        c.fillStyle = main;
+        c.strokeStyle = paperEdge;
+        c.lineWidth = 1.15;
+        c.beginPath();
+        c.moveTo(2.2, 26.2);
+        c.lineTo(4.4, 22.8);
+        c.lineTo(6.2, 24.4);
+        c.lineTo(7.6, 25.0);
+        c.bezierCurveTo(9.6, 23.6, 10.2, 20.6, 11.8, 18.2);
+        c.bezierCurveTo(13.8, 15.0, 17.6, 14.0, 20.4, 13.8);
+        c.bezierCurveTo(21.8, 12.2, 22.2, 10.2, 23.4, 9.0);
+        c.lineTo(21.2, 4.4);
+        c.lineTo(24.2, 7.8);
+        c.lineTo(25.6, 4.8);
+        c.lineTo(26.0, 8.2);
+        c.lineTo(30.6, 9.4);
+        c.lineTo(27.6, 11.4);
+        c.lineTo(30.0, 13.0);
+        c.lineTo(25.2, 13.0);
+        c.bezierCurveTo(24.6, 15.0, 24.0, 17.6, 22.0, 20.4);
+        c.bezierCurveTo(19.8, 23.6, 15.0, 25.0, 10.2, 26.0);
+        c.lineTo(7.2, 26.8);
+        c.lineTo(5.2, 28.6);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Chest/belly shading + open-jaw glowing mouth
+        if (!flash) {
+          c.fillStyle = dark;
+          c.globalAlpha = 0.45;
+          c.beginPath();
+          c.moveTo(14.2, 23.8);
+          c.bezierCurveTo(18.2, 22.6, 21.4, 20.2, 22.8, 16.6);
+          c.bezierCurveTo(20.8, 18.2, 17.4, 20.4, 13.4, 22.2);
+          c.closePath();
+          c.fill();
+          c.globalAlpha = 1;
+
+          c.fillStyle = goldLight;
+          c.beginPath();
+          c.moveTo(26.6, 11.2);
+          c.lineTo(29.6, 11.2);
+          c.lineTo(27.6, 12.4);
+          c.closePath();
+          c.fill();
+        }
+
+        // Powerful broad foreground bat wing with scalloped membrane & rib lines
+        c.fillStyle = main;
+        c.strokeStyle = paperEdge;
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(13.6, 18.6);
+        c.lineTo(5.6, 7.8 - wingLift * 0.8);
+        c.lineTo(10.8, 11.4 - wingLift * 0.55);
+        c.lineTo(13.4, 7.6 - wingLift * 0.65);
+        c.lineTo(16.8, 13.2 - wingLift * 0.35);
+        c.lineTo(19.6, 10.8 - wingLift * 0.4);
+        c.lineTo(19.0, 19.0);
+        c.quadraticCurveTo(16.2, 18.0, 13.6, 18.6);
         c.closePath();
         c.fill();
         c.stroke();
         if (!flash) {
           c.strokeStyle = dark;
-          c.lineWidth = 1.0;
+          c.lineWidth = 1.05;
           c.beginPath();
-          c.moveTo(8.6, 10.8 - wingLift * 0.72);
-          c.lineTo(15.2, 16.6);
-          c.moveTo(14.2, 10.8 - wingLift * 0.52);
-          c.lineTo(16.4, 16.8);
+          c.moveTo(6.4, 8.6 - wingLift * 0.72);
+          c.lineTo(15.2, 17.2);
+          c.moveTo(13.4, 8.6 - wingLift * 0.55);
+          c.lineTo(16.4, 17.4);
           c.stroke();
 
           c.fillStyle = goldLight;
           c.beginPath();
-          c.arc(25.0, 9.4, 1.25, 0, Math.PI * 2);
+          c.arc(25.6, 9.8, 1.25, 0, Math.PI * 2);
           c.fill();
         }
         // Glowing breath telegraph right before firing
@@ -2064,7 +2107,7 @@
             ? "rgba(120, 210, 255, " + (0.4 + glowP * 0.55) + ")"
             : "rgba(255, 226, 122, " + (0.4 + glowP * 0.55) + ")";
           c.beginPath();
-          c.arc(29.8, 10.4, 2.2 + glowP * 3.2, 0, Math.PI * 2);
+          c.arc(30.4, 11.4, 2.2 + glowP * 3.4, 0, Math.PI * 2);
           c.fill();
         }
         c.restore();
