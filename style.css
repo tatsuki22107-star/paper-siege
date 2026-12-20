@@ -461,9 +461,17 @@ body {
   filter: grayscale(0.45);
 }
 
+.team-blue .unit-card {
+  --team-dark: #1D4FAF;
+}
+
+.team-red .unit-card {
+  --team-dark: #B83838;
+}
+
 .unit-card svg {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: block;
 }
 
