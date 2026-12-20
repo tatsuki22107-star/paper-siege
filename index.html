@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ペーパーシージ">
   <title>ペーパーシージ - Paper Siege</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=6">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=6">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=6">
-  <link rel="manifest" href="./manifest.json?v=6">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=7">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=7">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=7">
+  <link rel="manifest" href="./manifest.json?v=7">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
   <div class="ios-pwa-blur-fix" aria-hidden="true"></div>
@@ -131,9 +131,27 @@
       <section id="title-screen" class="title-screen" aria-label="タイトル画面">
         <div class="title-card">
           <div class="title-emblem" aria-hidden="true">
-            <span class="emb-shape emb-red"></span>
-            <span class="emb-coin"></span>
-            <span class="emb-shape emb-blue"></span>
+            <svg viewBox="0 0 112 56" width="112" height="56">
+              <!-- Red papercraft castle (left) -->
+              <g transform="translate(8,8)">
+                <rect x="0" y="14" width="32" height="24" rx="4" fill="#E05252" stroke="#FFFDF8" stroke-width="2"/>
+                <rect x="3" y="8" width="6" height="8" rx="1.5" fill="#E05252"/>
+                <rect x="13" y="8" width="6" height="8" rx="1.5" fill="#E05252"/>
+                <rect x="23" y="8" width="6" height="8" rx="1.5" fill="#E05252"/>
+                <path d="M12 38v-9a4 4 0 0 1 8 0v9z" fill="#B83838"/>
+              </g>
+              <!-- Blue papercraft castle (right) -->
+              <g transform="translate(72,8)">
+                <rect x="0" y="14" width="32" height="24" rx="4" fill="#2A6AE4" stroke="#FFFDF8" stroke-width="2"/>
+                <rect x="3" y="8" width="6" height="8" rx="1.5" fill="#2A6AE4"/>
+                <rect x="13" y="8" width="6" height="8" rx="1.5" fill="#2A6AE4"/>
+                <rect x="23" y="8" width="6" height="8" rx="1.5" fill="#2A6AE4"/>
+                <path d="M12 38v-9a4 4 0 0 1 8 0v9z" fill="#1D4FAF"/>
+              </g>
+              <!-- Center die-cut gold shield emblem -->
+              <path d="M56 7 L73 13 V26.5 C73 36.2 65.4 43.2 56 47 C46.6 43.2 39 36.2 39 26.5 V13 Z" fill="#F2B705" stroke="#FFFDF8" stroke-width="3.2" stroke-linejoin="round"/>
+              <path d="M56 14 V38 M47.5 24 H64.5" stroke="#FFFDF8" stroke-width="3.4" stroke-linecap="round"/>
+            </svg>
           </div>
           <h1 class="title-logo">ペーパーシージ</h1>
           <p class="title-sub">PAPER SIEGE</p>
@@ -205,15 +223,15 @@
     </div>
   </div>
 
-  <script src="./js/data.js?v=6"></script>
-  <script src="./js/sound.js?v=6"></script>
-  <script src="./js/renderer.js?v=6"></script>
-  <script src="./js/engine.js?v=6"></script>
-  <script src="./js/ui.js?v=6"></script>
+  <script src="./js/data.js?v=7"></script>
+  <script src="./js/sound.js?v=7"></script>
+  <script src="./js/renderer.js?v=7"></script>
+  <script src="./js/engine.js?v=7"></script>
+  <script src="./js/ui.js?v=7"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=6").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=7").catch(function () {});
       });
     }
   </script>

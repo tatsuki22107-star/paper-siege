@@ -685,7 +685,7 @@
     const L = Renderer.getLayout();
     const c = team === "p1" ? L.p1Castle : L.p2Castle;
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
-    const palette = [pal.main, pal.dark, "#FAF8F4", COLORS.gold, COLORS.text];
+    const palette = [pal.main, pal.dark, "#FFFDF8", COLORS.gold, "#9AA3B2"];
     for (let i = 0; i < 34; i++) {
       const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.45;
       const spd = 65 + Math.random() * 190;
@@ -854,24 +854,25 @@
 
     const fxX = px != null ? (mine.x * 0.65 + px * 0.35) : mine.x;
     const fxY = py != null ? (mine.y * 0.65 + py * 0.35) : mine.y;
+    const isHiddenCpuTap = state.mode === "cpu" && team === "p2";
 
-    state.ripples.push({
-      x: mine.x,
-      y: mine.y,
-      r0: mine.r * 0.72,
-      r1: mine.r * 1.48,
-      color: p.castleHp <= CONST.COMEBACK_HP ? COLORS.comeback : COLORS.gold,
-      lineWidth: 4,
-      alpha: 0.58,
-      age: 0,
-      maxAge: 0.38
-    });
+    if (!isHiddenCpuTap) {
+      state.ripples.push({
+        x: mine.x,
+        y: mine.y,
+        r0: mine.r * 0.72,
+        r1: mine.r * 1.48,
+        color: p.castleHp <= CONST.COMEBACK_HP ? COLORS.comeback : COLORS.gold,
+        lineWidth: 4,
+        alpha: 0.58,
+        age: 0,
+        maxAge: 0.38
+      });
 
-    spawnCoinFly(team, fxX, fxY, 1);
+      spawnCoinFly(team, fxX, fxY, 1);
 
-    const floatAngle = (team === "p1" ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 1.45;
-    const floatR = mine.r * (0.98 + Math.random() * 0.22);
-    if (!(state.mode === "cpu" && team === "p2")) {
+      const floatAngle = (team === "p1" ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 1.45;
+      const floatR = mine.r * (0.98 + Math.random() * 0.22);
       state.floats.push({
         x: mine.x + Math.cos(floatAngle) * floatR,
         y: mine.y + Math.sin(floatAngle) * floatR,
@@ -1253,16 +1254,18 @@
       age: 0,
       maxAge: 0.32
     });
+    const spreadX = (Math.random() - 0.5) * 44;
+    const spreadY = (Math.random() - 0.5) * 14;
     state.floats.push({
-      x: fxX + (Math.random() - 0.5) * 18,
-      y: c.y + (enemyTeam === "p1" ? -c.h * 0.65 : c.h * 0.65),
+      x: fxX + spreadX,
+      y: c.y + (enemyTeam === "p1" ? -c.h * 0.65 : c.h * 0.65) + spreadY,
       text: "-" + dealt,
       color: enemyTeam === "p1" ? COLORS.red.dark : COLORS.blue.dark,
-      size: 14,
+      size: 13.5,
       outline: true,
       rotated: enemyTeam === "p2" && state.mode === "2p",
       age: 0,
-      maxAge: 0.62
+      maxAge: 0.56
     });
     emitUI(false);
   }

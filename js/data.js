@@ -2,14 +2,26 @@
   "use strict";
 
   const COLORS = {
-    paperBg: "#F3EFE6",
+    paperBg: "#F3EDE2",
+    paperWhite: "#FFFDF8",
     paperGrid: "#E4DED2",
-    contourA: "#ECE6D9",
-    contourB: "#E8E1D2",
-    river: "#D7E3EA",
-    riverEdge: "#E7EFF2",
-    bridge: "#E6DEC9",
-    bridgeEdge: "#D5CCB5",
+    contourA: "#EAE2D3",
+    contourB: "#E2D8C7",
+    riverShadow: "rgba(56, 78, 96, 0.13)",
+    river: "#BFD5E2",
+    riverLight: "#CEE1EC",
+    riverEdge: "#DCE6E4",
+    bridge: "#DFCCB0",
+    bridgeDark: "#C7AF8D",
+    bridgeRail: "#B89B75",
+    bridgeEdge: "#CDB798",
+    wood: "#B08456",
+    woodLight: "#CCA274",
+    silver: "#DCE3EC",
+    silverLight: "#F2F5F9",
+    treeDark: "#9BB38E",
+    treeMid: "#B2C7A2",
+    treeLight: "#CBE0BA",
 
     gold: "#F2B705",
     goldDark: "#C79200",
@@ -19,11 +31,11 @@
     comebackDark: "#C25E00",
     ready: "#18A874",
 
-    shadow: "rgba(36, 41, 51, 0.11)",
-    shadowStrong: "rgba(36, 41, 51, 0.18)",
-    text: "#242933",
-    textMuted: "#6B7280",
-    white: "#FFFFFF",
+    shadow: "rgba(44, 48, 58, 0.10)",
+    shadowStrong: "rgba(44, 48, 58, 0.15)",
+    text: "#353C49",
+    textMuted: "#6F7785",
+    white: "#FFFDF8",
 
     blue: {
       main: "#2A6AE4",
@@ -96,14 +108,16 @@
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Helmeted head
-        '<path d="M6 17a7 7 0 0 1 14 0v4H6z" fill="currentColor"/>' +
-        '<rect x="7" y="15" width="12" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.85"/>' +
-        '<rect x="9" y="21" width="8" height="6" rx="2.5" fill="currentColor"/>' +
-        // Cross-guard sword
-        '<line x1="23.5" y1="22" x2="23.5" y2="5.5" stroke="#242933" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<line x1="19.5" y1="18.5" x2="27.5" y2="18.5" stroke="#242933" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<circle cx="23.5" cy="24.5" r="1.8" fill="#F2B705"/>' +
+        // Cute die-cut infantry: round helmeted head + tunic body + silver sword (no black lines)
+        '<path d="M9 26c0-4 2.8-6.5 6-6.5s6 2.5 6 6.5z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.4"/>' +
+        '<circle cx="15" cy="12.5" r="6.2" fill="currentColor" stroke="#FFFDF8" stroke-width="1.4"/>' +
+        '<path d="M10.4 10.6a4.8 4.8 0 0 1 7.6-1.8" fill="none" stroke="#FFFDF8" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>' +
+        '<rect x="11.5" y="13.5" width="7" height="2.3" rx="1.15" fill="#F6E5D4"/>' +
+        // Short silver sword
+        '<line x1="24" y1="20" x2="25.8" y2="8.5" stroke="#D8E0EA" stroke-width="3.0" stroke-linecap="round"/>' +
+        '<line x1="24" y1="20" x2="25.8" y2="8.5" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>' +
+        '<line x1="21.5" y1="18.2" x2="27.2" y2="19.1" stroke="#F2B705" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<circle cx="23.6" cy="22.8" r="1.8" fill="#B08456"/>' +
         "</svg>"
     },
     {
@@ -128,10 +142,10 @@
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Crest shield silhouette
-        '<path d="M16 4 L27 8 V16.5 C27 22.8 21.8 26.8 16 29 C10.2 26.8 5 22.8 5 16.5 V8 Z" fill="currentColor" stroke="#242933" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M16 7.5 L23.5 10.2 V16.3 C23.5 20.8 19.9 23.8 16 25.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>' +
-        '<path d="M16 9.5 V23.5 M10.5 14.8 H21.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>' +
+        // Cute shield bearer: round head peeking + big crest shield (no black lines)
+        '<circle cx="16" cy="8.5" r="4.8" fill="currentColor" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<path d="M16 9 L26.2 12.2 V18.8 C26.2 24 21.4 27.6 16 29.4 C10.6 27.6 5.8 24 5.8 18.8 V12.2 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M16 12.5 V25.2 M10.8 17.8 H21.2" stroke="#FFFDF8" stroke-width="2.6" stroke-linecap="round"/>' +
         "</svg>"
     },
     {
@@ -156,13 +170,17 @@
       projectile: "arrow",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Curved bow
-        '<path d="M11 5 C22 8 22 24 11 27" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>' +
-        '<line x1="11" y1="6" x2="11" y2="26" stroke="#242933" stroke-width="1.3"/>' +
-        // Arrow + fletching + tip
-        '<line x1="5" y1="16" x2="25" y2="16" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M22.5 12.2 L28 16 L22.5 19.8 Z" fill="currentColor"/>' +
-        '<path d="M5 12.8 L9 16 L5 19.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        // Hooded archer chibi + wooden bow + crisp white arrow (unmistakably a person, never an airplane)
+        '<path d="M6.5 26.5c0-4 2.5-6.5 5.8-6.5s5.8 2.5 5.8 6.5z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<circle cx="12.3" cy="12.5" r="5.6" fill="currentColor" stroke="#FFFDF8" stroke-width="1.4"/>' +
+        '<path d="M12.3 6.8 L6.2 13.2 H18.4 Z" fill="currentColor"/>' +
+        '<circle cx="13.5" cy="13.2" r="2.7" fill="#F6E5D4"/>' +
+        // Wooden bow
+        '<path d="M19.5 6.8 C27.5 10.5 27.5 21.5 19.5 25.2" fill="none" stroke="#B08456" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<line x1="19.5" y1="7.5" x2="19.5" y2="24.5" stroke="#E8E1D2" stroke-width="1.2"/>' +
+        // White arrow
+        '<line x1="15.5" y1="16" x2="27.2" y2="16" stroke="#FFFDF8" stroke-width="2.5" stroke-linecap="round"/>' +
+        '<path d="M25.2 13.2 L29.5 16 L25.2 18.8 Z" fill="currentColor"/>' +
         "</svg>"
     },
     {
@@ -187,11 +205,17 @@
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Chess knight horse profile
-        '<path d="M9 27 L10 18 C10 12 13 7.5 19 6 L18 3.5 L21.5 6.5 C24 8 26 11 26 13.5 C26 15.2 24.4 16 22.8 15.8 L19.5 15 L17.5 19 L21 27 Z" fill="currentColor" stroke="#242933" stroke-width="1.4" stroke-linejoin="round"/>' +
-        '<circle cx="20.5" cy="11" r="1.2" fill="#FFFFFF"/>' +
-        // Lance
-        '<line x1="6" y1="21" x2="29" y2="8" stroke="#242933" stroke-width="2.2" stroke-linecap="round"/>' +
+        // Rounded pony body + rider + forward silver lance (no black lines)
+        '<rect x="6" y="16" width="17" height="7.5" rx="3.8" fill="#CCA274" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<path d="M19.5 17.5 L22.5 10.5 Q25 9.2 26.8 11.8 L25.2 14.5 L22.8 19 Z" fill="#CCA274" stroke="#FFFDF8" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<rect x="8.5" y="22.5" width="3.2" height="5.2" rx="1.6" fill="#B08456"/>' +
+        '<rect x="18" y="22.5" width="3.2" height="5.2" rx="1.6" fill="#B08456"/>' +
+        // Team-colored rider
+        '<circle cx="14.2" cy="10.2" r="4.0" fill="currentColor" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<rect x="10.8" y="13.5" width="6.8" height="5.8" rx="2.4" fill="currentColor"/>' +
+        // Silver lance
+        '<line x1="9" y1="16.5" x2="29.2" y2="11.5" stroke="#DCE3EC" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M27.2 10 L30.8 11.2 L27.8 13.5 Z" fill="#F2F5F9"/>' +
         "</svg>"
     },
     {
@@ -216,13 +240,15 @@
       projectile: "orb",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Pointed wizard hat
-        '<path d="M12.5 5 L20.5 20 H4.5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<ellipse cx="12.5" cy="21" rx="10" ry="3.2" fill="currentColor"/>' +
-        '<rect x="7" y="17.2" width="11" height="2.4" rx="1.2" fill="#FFFFFF" opacity="0.85"/>' +
-        // Staff with star
-        '<line x1="25" y1="27" x2="25" y2="11" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M25 3.5 L26.6 7.4 L30.8 7.8 L27.6 10.4 L28.6 14.5 L25 12.2 L21.4 14.5 L22.4 10.4 L19.2 7.8 L23.4 7.4 Z" fill="#F2B705"/>' +
+        // Chibi mage: cloak body + pointed hat + wooden staff with glowing gold star (no black lines)
+        '<path d="M6.5 27c0-4.2 2.8-7.5 6.5-7.5s6.5 3.3 6.5 7.5z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<circle cx="13" cy="16.8" r="3.6" fill="#F6E5D4"/>' +
+        '<path d="M13 4.8 L20.2 15.8 H5.8 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<ellipse cx="13" cy="15.8" rx="9" ry="2.5" fill="currentColor"/>' +
+        '<rect x="8.2" y="13.2" width="9.6" height="2" rx="1" fill="#FFFDF8" opacity="0.82"/>' +
+        // Wooden staff + gold star
+        '<line x1="25" y1="26.8" x2="25" y2="11.5" stroke="#B08456" stroke-width="2.8" stroke-linecap="round"/>' +
+        '<path d="M25 3.8 L26.5 7.5 L30.4 7.9 L27.4 10.4 L28.4 14.2 L25 12.1 L21.6 14.2 L22.6 10.4 L19.6 7.9 L23.5 7.5 Z" fill="#F2B705" stroke="#FFFDF8" stroke-width="0.9"/>' +
         "</svg>"
     },
     {
@@ -247,15 +273,15 @@
       projectile: "rock",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Frame + throwing arm + boulder
-        '<line x1="16" y1="21" x2="7.5" y2="8.5" stroke="#242933" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="7.5" cy="7.5" r="4" fill="#6B7280" stroke="#242933" stroke-width="1.4"/>' +
-        '<rect x="6" y="16" width="20" height="6" rx="2.5" fill="currentColor" stroke="#242933" stroke-width="1.2"/>' +
-        // Two wheels
-        '<circle cx="10.5" cy="23.5" r="4.5" fill="#FFFFFF" stroke="#242933" stroke-width="2.4"/>' +
-        '<circle cx="10.5" cy="23.5" r="1.4" fill="currentColor"/>' +
-        '<circle cx="21.5" cy="23.5" r="4.5" fill="#FFFFFF" stroke="#242933" stroke-width="2.4"/>' +
-        '<circle cx="21.5" cy="23.5" r="1.4" fill="currentColor"/>' +
+        // Warm wooden catapult + two round wheels + soft boulder (no black lines)
+        '<line x1="16" y1="20.5" x2="8.2" y2="9.2" stroke="#B08456" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<circle cx="7.8" cy="8.2" r="4.2" fill="#B5BCC6" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<rect x="5.8" y="16.5" width="20.4" height="5.8" rx="2.6" fill="#CCA274" stroke="#FFFDF8" stroke-width="1.3"/>' +
+        '<rect x="11" y="16.5" width="10" height="5.8" rx="1.2" fill="currentColor" opacity="0.85"/>' +
+        '<circle cx="10.2" cy="23.8" r="4.4" fill="#B08456" stroke="#FFFDF8" stroke-width="1.5"/>' +
+        '<circle cx="10.2" cy="23.8" r="1.6" fill="#FFFDF8"/>' +
+        '<circle cx="21.8" cy="23.8" r="4.4" fill="#B08456" stroke="#FFFDF8" stroke-width="1.5"/>' +
+        '<circle cx="21.8" cy="23.8" r="1.6" fill="#FFFDF8"/>' +
         "</svg>"
     },
     {
@@ -280,10 +306,10 @@
       projectile: "flame",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        // Wings + head + tail
-        '<path d="M16 11 L29 5 L25 18 L19 16.5 L20 26 L16 29 L12 26 L13 16.5 L7 18 L3 5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<path d="M16 3 L19.5 11.5 L16 14 L12.5 11.5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<circle cx="16" cy="7.5" r="1.7" fill="#F2B705"/>' +
+        // Papercraft dragon silhouette with white die-cut edge (no black lines)
+        '<path d="M16 11 L28.5 5.5 L24.5 18 L19 16.5 L19.8 25.5 L16 28.8 L12.2 25.5 L13 16.5 L7.5 18 L3.5 5.5 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M16 3.6 L19.5 11.4 L16 14 L12.5 11.4 Z" fill="currentColor" stroke="#FFFDF8" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="16" cy="8.2" r="1.7" fill="#FFE27A"/>' +
         "</svg>"
     }
   ];
