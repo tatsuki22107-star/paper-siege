@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ペーパーシージ">
   <title>ペーパーシージ - Paper Siege</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
-  <link rel="manifest" href="./manifest.json?v=2">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=3">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+  <link rel="manifest" href="./manifest.json?v=3">
+  <link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
   <div class="ios-pwa-blur-fix" aria-hidden="true"></div>
@@ -22,6 +22,12 @@
   <div id="app">
     <div id="stage">
       <canvas id="game-canvas" aria-label="バトルフィールド"></canvas>
+
+      <!-- CPU 連打中インジケーター（VS CPUのPhase 1のみ上陣地中央に表示） -->
+      <div id="cpu-tap-badge" class="cpu-tap-badge hidden">
+        <span class="cpu-pulse-dot" aria-hidden="true"></span>
+        <span id="cpu-tap-text">CPU 連打中…</span>
+      </div>
 
       <!-- 2P 上部HUD（セーフエリアは固定・中身だけ対面時に180度回転） -->
       <div id="hud-p2" class="player-hud hud-top hidden">
@@ -45,12 +51,13 @@
           </div>
           <!-- 2P Phase 2 ショップバー（対面時のみ使用） -->
           <div id="shop-p2" class="shop-bar team-red hidden">
+            <div class="unit-guide-bar" id="unit-guide-p2">歩兵（15G）：バランスよく戦う剣士｜HP60 攻12</div>
             <div class="unit-strip" id="unit-strip-p2"></div>
             <div class="shop-actions">
               <button type="button" class="action-btn mine-btn" id="btn-mine-p2">
-                <span class="mine-icon" aria-hidden="true">◆</span>
-                <span class="mine-text" id="mine-text-p2">鉱山Lv1</span>
-                <span class="mine-cost" id="mine-cost-p2">20G</span>
+                <span class="mine-icon" aria-hidden="true">⛏</span>
+                <span class="mine-text" id="mine-text-p2">鉱山Lv1 (20G)</span>
+                <span class="mine-cost" id="mine-cost-p2">→ 次+5G</span>
               </button>
               <button type="button" class="action-btn ok-btn" id="btn-ok-p2">OK</button>
             </div>
@@ -62,12 +69,13 @@
       <div id="hud-p1" class="player-hud hud-bottom hidden">
         <!-- 1P Phase 2 ショップバー -->
         <div id="shop-p1" class="shop-bar team-blue hidden">
+          <div class="unit-guide-bar" id="unit-guide-p1">歩兵（15G）：バランスよく戦う剣士｜HP60 攻12</div>
           <div class="unit-strip" id="unit-strip-p1"></div>
           <div class="shop-actions">
             <button type="button" class="action-btn mine-btn" id="btn-mine-p1">
-              <span class="mine-icon" aria-hidden="true">◆</span>
-              <span class="mine-text" id="mine-text-p1">鉱山Lv1</span>
-              <span class="mine-cost" id="mine-cost-p1">20G</span>
+              <span class="mine-icon" aria-hidden="true">⛏</span>
+              <span class="mine-text" id="mine-text-p1">鉱山Lv1 (20G)</span>
+              <span class="mine-cost" id="mine-cost-p1">→ 次+5G</span>
             </button>
             <button type="button" class="action-btn ok-btn" id="btn-ok-p1">OK</button>
           </div>
@@ -166,15 +174,15 @@
     </div>
   </div>
 
-  <script src="./js/data.js?v=2"></script>
-  <script src="./js/sound.js?v=2"></script>
-  <script src="./js/renderer.js?v=2"></script>
-  <script src="./js/engine.js?v=2"></script>
-  <script src="./js/ui.js?v=2"></script>
+  <script src="./js/data.js?v=3"></script>
+  <script src="./js/sound.js?v=3"></script>
+  <script src="./js/renderer.js?v=3"></script>
+  <script src="./js/engine.js?v=3"></script>
+  <script src="./js/ui.js?v=3"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=2").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=3").catch(function () {});
       });
     }
   </script>

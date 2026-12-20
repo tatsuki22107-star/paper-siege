@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { COLORS, CONST } = global.PaperData;
+  const { COLORS, CONST, UNIT_MAP } = global.PaperData;
 
   let canvas = null;
   let ctx = null;
@@ -12,12 +12,19 @@
   let height = 844;
   let dpr = 1;
 
-  const insets = { topHud: 52, botHud: 52 };
+  const insets = {
+    topHud: 50,
+    botHud: 50,
+    topPlaceReserve: 162, // measured outer HUD + shop-p2 height in 2p
+    botPlaceReserve: 162  // measured outer HUD + shop-p1 height
+  };
   let layout = null;
 
   function setInsets(next) {
     if (typeof next.topHud === "number") insets.topHud = next.topHud;
     if (typeof next.botHud === "number") insets.botHud = next.botHud;
+    if (typeof next.topPlaceReserve === "number") insets.topPlaceReserve = next.topPlaceReserve;
+    if (typeof next.botPlaceReserve === "number") insets.botPlaceReserve = next.botPlaceReserve;
     computeLayout();
   }
 
@@ -66,33 +73,36 @@
     const botSafe = insets.botHud;
     const riverY = H * 0.5;
 
-    const castleH = Math.max(32, Math.min(44, H * 0.052));
-    const castleW = Math.min(W * 0.44, 176);
+    const castleH = Math.max(46, Math.min(58, H * 0.068));
+    const castleW = Math.min(W * 0.44, 174);
 
-    const p2CastleY = topSafe + castleH * 0.5 + 10;
-    const p1CastleY = H - botSafe - castleH * 0.5 - 10;
+    // Keep castles comfortably framed away from edge HUD bars
+    const p2CastleY = topSafe + castleH * 0.5 + 16;
+    const p1CastleY = H - botSafe - castleH * 0.5 - 24;
 
-    // Mine node centered in each half (between castle and river)
-    const mineRadius = Math.max(46, Math.min(68, Math.min(W * 0.165, (riverY - p2CastleY - castleH) * 0.34)));
-    const p2MineY = (p2CastleY + castleH * 0.5 + riverY) * 0.52;
-    const p1MineY = (riverY + p1CastleY - castleH * 0.5) * 0.48;
+    // Gold mine button centered in each half
+    const mineRadius = Math.max(52, Math.min(72, Math.min(W * 0.185, (riverY - p2CastleY - castleH * 0.5) * 0.34)));
+    const p2MineY = (p2CastleY + castleH * 0.5 + riverY) * 0.54;
+    const p1MineY = (riverY + p1CastleY - castleH * 0.5) * 0.46;
 
-    // Placement grid 3 x 5 inside each half, with space for floating shop bar and center river pills
-    const shopReserveP2 = 104;
-    const shopReserveP1 = 104;
-    const padX = Math.max(18, W * 0.055);
-    const gridW = W - padX * 2;
+    // Placement grid (3 x 5) strictly outside floating shop panels so back row is NEVER hidden
+    const padLeft = Math.max(28, W * 0.075); // space for 前 / 中 / 後 labels
+    const padRight = Math.max(14, W * 0.04);
+    const gridW = W - padLeft - padRight;
     const cellW = gridW / CONST.GRID_COLS;
 
-    const p2AvailTop = Math.max(p2CastleY + castleH * 0.5 + 12, topSafe + shopReserveP2);
-    const p2AvailBot = riverY - 32;
-    const p2GridH = Math.max(96, Math.min(180, p2AvailBot - p2AvailTop));
+    const topClear = Math.max(topSafe + 16, insets.topPlaceReserve + 10);
+    const botClear = Math.min(H - botSafe - 16, H - insets.botPlaceReserve - 10);
+
+    const p2AvailBot = riverY - 24;
+    const p2AvailH = Math.max(96, p2AvailBot - topClear);
+    const p2GridH = Math.max(96, Math.min(182, p2AvailH));
     const p2CellH = p2GridH / CONST.GRID_ROWS;
     const p2GridTop = p2AvailBot - p2GridH;
 
-    const p1AvailTop = riverY + 32;
-    const p1AvailBot = Math.min(p1CastleY - castleH * 0.5 - 12, H - botSafe - shopReserveP1);
-    const p1GridH = Math.max(96, Math.min(180, p1AvailBot - p1AvailTop));
+    const p1AvailTop = riverY + 24;
+    const p1AvailH = Math.max(96, botClear - p1AvailTop);
+    const p1GridH = Math.max(96, Math.min(182, p1AvailH));
     const p1CellH = p1GridH / CONST.GRID_ROWS;
     const p1GridTop = p1AvailTop;
 
@@ -108,7 +118,7 @@
       p2Mine: { x: W * 0.5, y: p2MineY, r: mineRadius },
       p1Mine: { x: W * 0.5, y: p1MineY, r: mineRadius },
       grid: {
-        left: padX,
+        left: padLeft,
         width: gridW,
         cellW,
         p2Top: p2GridTop,
@@ -126,7 +136,6 @@
     return layout;
   }
 
-  // Row 0 = 前衛（川寄り）, Row 2 = 後衛（自城寄り）
   function getCellCenter(team, row, col) {
     const L = getLayout();
     const g = L.grid;
@@ -138,7 +147,6 @@
         h: g.p1CellH
       };
     }
-    // 2P: row 0 is closest to river (bottom row of upper grid)
     const visualRow = CONST.GRID_ROWS - 1 - row;
     return {
       x: g.left + (col + 0.5) * g.cellW,
@@ -190,11 +198,10 @@
     const H = height;
     const riverY = H * 0.5;
 
-    // 1. Matte paper base
     c.fillStyle = COLORS.paperBg;
     c.fillRect(0, 0, W, H);
 
-    // 2. Soft territory tints (top red, bottom blue)
+    // Soft territory tints
     const topGrad = c.createLinearGradient(0, 0, 0, riverY);
     topGrad.addColorStop(0, "rgba(251, 230, 230, 0.72)");
     topGrad.addColorStop(0.55, "rgba(251, 230, 230, 0.22)");
@@ -209,7 +216,7 @@
     c.fillStyle = botGrad;
     c.fillRect(0, riverY, W, H - riverY);
 
-    // 3. Minimal contour shapes (Mini Motorways vibe)
+    // Minimal contour shapes
     c.fillStyle = COLORS.contourA;
     c.beginPath();
     c.ellipse(W * 0.14, H * 0.22, W * 0.28, H * 0.08, -0.22, 0, Math.PI * 2);
@@ -227,7 +234,7 @@
     c.ellipse(W * 0.16, H * 0.80, W * 0.22, H * 0.06, 0.2, 0, Math.PI * 2);
     c.stroke();
 
-    // 4. Subtle paper grid
+    // Subtle paper grid
     const step = 32;
     c.strokeStyle = COLORS.paperGrid;
     c.lineWidth = 1;
@@ -244,39 +251,34 @@
     c.stroke();
     c.globalAlpha = 1;
 
-    // 5. Gentle meandering river divider
-    function riverPath(offsetY) {
+    // Gentle meandering river
+    function riverPath() {
       c.beginPath();
-      c.moveTo(-20, riverY + offsetY);
-      c.bezierCurveTo(
-        W * 0.28, riverY - 14 + offsetY,
-        W * 0.72, riverY + 14 + offsetY,
-        W + 20, riverY + offsetY
-      );
+      c.moveTo(-20, riverY);
+      c.bezierCurveTo(W * 0.28, riverY - 12, W * 0.72, riverY + 12, W + 20, riverY);
     }
 
     c.lineCap = "round";
-    riverPath(0);
+    riverPath();
     c.strokeStyle = COLORS.riverEdge;
-    c.lineWidth = 30;
+    c.lineWidth = 28;
     c.stroke();
 
-    riverPath(0);
+    riverPath();
     c.strokeStyle = COLORS.river;
-    c.lineWidth = 22;
+    c.lineWidth = 20;
     c.stroke();
 
-    // 6. Minimal matte bridges across river (left, center, right)
-    const bridgeXs = [W * 0.21, W * 0.5, W * 0.79];
-    const bw = Math.min(46, W * 0.125);
-    const bh = 38;
+    // Minimal matte bridges
+    const bridgeXs = [W * 0.22, W * 0.5, W * 0.78];
+    const bw = Math.min(44, W * 0.12);
+    const bh = 36;
     for (let i = 0; i < bridgeXs.length; i++) {
       const bx = bridgeXs[i];
-      const by = riverY + (i === 0 ? -4 : i === 2 ? 4 : 0);
+      const by = riverY + (i === 0 ? -3.5 : i === 2 ? 3.5 : 0);
       c.fillStyle = COLORS.shadow;
       roundRectPath(c, bx - bw * 0.5, by - bh * 0.5 + 3, bw, bh, 8);
       c.fill();
-
       c.fillStyle = COLORS.bridge;
       c.strokeStyle = COLORS.bridgeEdge;
       c.lineWidth = 1.5;
@@ -285,20 +287,18 @@
       c.stroke();
     }
 
-    // 7. Tiny matte trees/pebbles along outer edges (purely decorative)
+    // Minimal decorative matte trees
     const deco = [
-      [W * 0.08, H * 0.37, 8, "#C9D4BA"],
-      [W * 0.92, H * 0.35, 9, "#D2DBBE"],
-      [W * 0.07, H * 0.64, 9, "#C9D4BA"],
-      [W * 0.93, H * 0.62, 7.5, "#D2DBBE"],
-      [W * 0.12, H * 0.42, 5.5, "#DCE3CE"],
-      [W * 0.89, H * 0.57, 6, "#DCE3CE"]
+      [W * 0.06, H * 0.37, 7, "#C9D4BA"],
+      [W * 0.94, H * 0.35, 8, "#D2DBBE"],
+      [W * 0.05, H * 0.64, 8, "#C9D4BA"],
+      [W * 0.95, H * 0.62, 6.5, "#D2DBBE"]
     ];
     for (let i = 0; i < deco.length; i++) {
       const [tx, ty, tr, col] = deco[i];
       c.fillStyle = COLORS.shadow;
       c.beginPath();
-      c.arc(tx, ty + 2.5, tr, 0, Math.PI * 2);
+      c.arc(tx, ty + 2, tr, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = col;
       c.beginPath();
@@ -307,64 +307,153 @@
     }
   }
 
-  function drawCastle(c, rect, team, hpRatio, hitFlash, pulseScale) {
+  // ===== Flat Pictogram Castle (crenellated wall + twin triangular-roof towers + arch gate + waving flag) =====
+  function drawCastle(c, rect, team, hpRatio, hitFlash, pulseScale, time) {
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
+    const clamped = Math.max(0, Math.min(1, hpRatio));
     const w = rect.w;
     const h = rect.h;
     const x = rect.x;
     const y = rect.y;
+    const flash = hitFlash > 0;
+
+    const wallCol = flash ? "#FFFFFF" : pal.main;
+    const wallDark = flash ? "#FFFFFF" : pal.dark;
+    const cream = flash ? "#FFFFFF" : "#FAF8F4";
 
     c.save();
     c.translate(x, y);
     c.scale(pulseScale, pulseScale);
 
-    // Ground shadow
+    // Base shadow
     c.fillStyle = COLORS.shadowStrong;
-    roundRectPath(c, -w * 0.5, -h * 0.5 + 5, w, h, 14);
+    roundRectPath(c, -w * 0.48, h * 0.30, w * 0.96, 12, 6);
     c.fill();
 
-    // Main wall body
-    c.fillStyle = hitFlash > 0 ? "#FFFFFF" : pal.main;
-    roundRectPath(c, -w * 0.5, -h * 0.5, w, h, 14);
+    // Central keep wall (battlements along top)
+    const wallW = w * 0.62;
+    const wallTop = -h * 0.16;
+    const wallH = h * 0.54;
+    c.fillStyle = wallCol;
+    roundRectPath(c, -wallW * 0.5, wallTop, wallW, wallH, 6);
+    c.fill();
+    // Bottom depth band
+    c.fillStyle = wallDark;
+    roundRectPath(c, -wallW * 0.5, wallTop + wallH - 9, wallW, 9, 4);
     c.fill();
 
-    // Inner bevel strip
-    c.fillStyle = hitFlash > 0 ? "rgba(255,255,255,0.9)" : pal.dark;
-    const bandY = team === "p1" ? h * 0.12 : -h * 0.5;
-    roundRectPath(c, -w * 0.44, bandY, w * 0.88, h * 0.34, 9);
-    c.fill();
-
-    // Side turret circles
-    const tx = w * 0.36;
-    const ty = team === "p1" ? -h * 0.08 : h * 0.08;
-    for (const s of [-1, 1]) {
-      c.fillStyle = hitFlash > 0 ? "#FFFFFF" : "#FFFFFF";
-      c.beginPath();
-      c.arc(s * tx, ty, h * 0.24, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = hitFlash > 0 ? "#FFFFFF" : pal.dark;
-      c.beginPath();
-      c.arc(s * tx, ty, h * 0.12, 0, Math.PI * 2);
+    // Crenellations (battlements)
+    const merlonCount = 5;
+    const mw = wallW / (merlonCount * 2 - 1);
+    c.fillStyle = wallCol;
+    for (let i = 0; i < merlonCount; i++) {
+      const mx = -wallW * 0.5 + i * mw * 2;
+      roundRectPath(c, mx, wallTop - 7, mw * 1.04, 10, 2.5);
       c.fill();
     }
 
-    // Center diamond emblem
-    c.save();
-    c.rotate(Math.PI * 0.25);
-    c.fillStyle = hitFlash > 0 ? "#FFFFFF" : "rgba(255,255,255,0.92)";
-    const es = h * 0.28;
-    roundRectPath(c, -es * 0.5, -es * 0.5, es, es, 4);
+    // Center white arch gate
+    const gw = 22;
+    const gh = 20;
+    const gy = wallTop + wallH - gh;
+    c.fillStyle = flash ? "#FFFFFF" : COLORS.text;
+    c.beginPath();
+    c.moveTo(-gw * 0.5, wallTop + wallH);
+    c.lineTo(-gw * 0.5, gy + gw * 0.5);
+    c.arc(0, gy + gw * 0.5, gw * 0.5, Math.PI, 0);
+    c.lineTo(gw * 0.5, wallTop + wallH);
+    c.closePath();
     c.fill();
-    c.restore();
+    // Inner arch highlight
+    c.strokeStyle = "rgba(255,255,255,0.22)";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.arc(0, gy + gw * 0.5, gw * 0.36, Math.PI, 0);
+    c.stroke();
 
-    // Subtle slim HP bar along river-facing edge
-    const bw = w * 0.72;
-    const bh = 4.5;
-    const by = team === "p1" ? -h * 0.5 - 8 : h * 0.5 + 3.5;
-    c.fillStyle = "rgba(36, 41, 51, 0.10)";
+    // Left & Right Towers with triangular roofs
+    const tw = 28;
+    const th = h * 0.72;
+    const tOffset = wallW * 0.5 + tw * 0.28;
+    for (const s of [-1, 1]) {
+      const tx = s * tOffset;
+      const ty = wallTop + wallH - th;
+      c.fillStyle = cream;
+      c.strokeStyle = wallDark;
+      c.lineWidth = 1.6;
+      roundRectPath(c, tx - tw * 0.5, ty, tw, th, 4);
+      c.fill();
+      c.stroke();
+
+      // Tower slit window
+      c.fillStyle = wallDark;
+      roundRectPath(c, tx - 2.2, ty + 11, 4.4, 9, 2);
+      c.fill();
+
+      // Triangular pitched roof
+      c.fillStyle = wallCol;
+      c.beginPath();
+      c.moveTo(tx - tw * 0.68, ty + 2);
+      c.lineTo(tx, ty - 14);
+      c.lineTo(tx + tw * 0.68, ty + 2);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = wallDark;
+      c.lineWidth = 1.3;
+      c.stroke();
+    }
+
+    // Center flag pole + waving flag (drops smoothly as HP falls)
+    const poleX = 0;
+    const poleBaseY = wallTop - 6;
+    const poleH = 22;
+    c.strokeStyle = flash ? "#FFFFFF" : COLORS.text;
+    c.lineWidth = 2.2;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(poleX, poleBaseY);
+    c.lineTo(poleX, poleBaseY - poleH);
+    c.stroke();
+
+    const flagDrop = (1 - clamped) * 12;
+    const flagY = poleBaseY - poleH + 1 + flagDrop;
+    const wave = Math.sin(time * 5.2 + (team === "p1" ? 0 : 1.7)) * 2.2;
+    c.fillStyle = wallCol;
+    c.beginPath();
+    c.moveTo(poleX, flagY);
+    c.quadraticCurveTo(poleX + 9, flagY - 1 + wave, poleX + 18, flagY + 3 + wave * 0.6);
+    c.lineTo(poleX, flagY + 9);
+    c.closePath();
+    c.fill();
+
+    // Wall cracks when damaged
+    if (!flash && clamped < 0.72) {
+      c.strokeStyle = COLORS.text;
+      c.lineWidth = 1.8;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(-26, wallTop + 4);
+      c.lineTo(-22, wallTop + 12);
+      c.lineTo(-27, wallTop + 19);
+      c.stroke();
+    }
+    if (!flash && clamped < 0.42) {
+      c.beginPath();
+      c.moveTo(25, wallTop + 3);
+      c.lineTo(20, wallTop + 13);
+      c.lineTo(26, wallTop + 21);
+      c.lineTo(21, wallTop + 27);
+      c.stroke();
+    }
+
+    // Slim HP bar cleanly below the castle base (never crosses towers or flag)
+    const bw = w * 0.84;
+    const bh = 5;
+    const by = h * 0.5 + 13;
+    c.fillStyle = "rgba(36, 41, 51, 0.12)";
     roundRectPath(c, -bw * 0.5, by, bw, bh, 3);
     c.fill();
-    const clamped = Math.max(0, Math.min(1, hpRatio));
     if (clamped > 0) {
       c.fillStyle = pal.main;
       roundRectPath(c, -bw * 0.5, by, bw * clamped, bh, 3);
@@ -374,16 +463,17 @@
     c.restore();
   }
 
-  function drawMineNode(c, node, team, playerState, timerRatio, isRotated, time) {
+  // ===== Tactile 3D-thickness Gold Tap Button =====
+  function drawMineNode(c, node, team, playerState, timerRatio, isRotated, time, showHandHint) {
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
     const comeback = playerState.castleHp <= CONST.COMEBACK_HP;
     const r = node.r;
-    const scale = Math.max(0.75, Math.min(1.28, playerState.mineScale || 1));
+    const scale = Math.max(0.84, Math.min(1.22, playerState.mineScale || 1));
+    const pressDepth = Math.max(0, (1 - scale) * 32); // visually sinks when pressed
 
     c.save();
     c.translate(node.x, node.y);
 
-    // Comeback soft aura
     if (comeback) {
       const pulse = 1 + Math.sin(time * 6) * 0.05;
       c.fillStyle = "rgba(240, 140, 46, 0.18)";
@@ -392,81 +482,133 @@
       c.fill();
     }
 
-    // Timer outer track
-    const ringR = r + 11;
+    // Outer timer ring
+    const ringR = r + 13;
     c.strokeStyle = "rgba(36, 41, 51, 0.10)";
-    c.lineWidth = 7;
+    c.lineWidth = 7.5;
     c.lineCap = "round";
     c.beginPath();
     c.arc(0, 0, ringR, 0, Math.PI * 2);
     c.stroke();
 
-    // Timer active arc (smooth 60fps interpolation)
     const clamped = Math.max(0, Math.min(1, timerRatio));
     if (clamped > 0.001) {
       const startA = isRotated ? Math.PI * 0.5 : -Math.PI * 0.5;
       c.strokeStyle = comeback ? COLORS.comeback : pal.main;
-      c.lineWidth = 7;
+      c.lineWidth = 7.5;
       c.beginPath();
       c.arc(0, 0, ringR, startA, startA + Math.PI * 2 * clamped);
       c.stroke();
     }
 
-    // Spring-bouncing gold node
-    c.scale(scale, scale);
-
-    // Ground shadow
+    // Ground soft shadow
     c.fillStyle = COLORS.shadowStrong;
     c.beginPath();
-    c.ellipse(0, 7, r * 0.96, r * 0.92, 0, 0, Math.PI * 2);
+    c.ellipse(0, 12, r * 0.94, r * 0.88, 0, 0, Math.PI * 2);
     c.fill();
 
-    // Outer white cushion ring
+    // Thick bottom lip (stationary base -> top cap depresses into it)
+    c.fillStyle = comeback ? COLORS.comebackDark : COLORS.goldDeep;
+    c.beginPath();
+    c.arc(0, 9, r * 0.92, 0, Math.PI * 2);
+    c.fill();
+
+    // Top button cap
+    const capY = pressDepth;
+    c.save();
+    c.translate(0, capY);
+    c.scale(0.96 + (scale - 1) * 0.45, 0.96 + (scale - 1) * 0.45);
+
     c.fillStyle = "#FFFFFF";
     c.beginPath();
-    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     c.fill();
 
-    // Gold disc
     c.fillStyle = comeback ? "#F6A623" : COLORS.gold;
     c.beginPath();
-    c.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+    c.arc(0, 0, r * 0.83, 0, Math.PI * 2);
     c.fill();
 
-    // Soft highlight ring
-    c.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    c.strokeStyle = "rgba(255, 255, 255, 0.52)";
     c.lineWidth = 4;
     c.beginPath();
-    c.arc(0, 0, r * 0.67, -Math.PI * 0.85, Math.PI * 0.15);
+    c.arc(0, 0, r * 0.67, -Math.PI * 0.85, -Math.PI * 0.12);
     c.stroke();
 
-    // Center diamond icon
-    c.save();
     if (isRotated) c.rotate(Math.PI);
-    c.fillStyle = comeback ? "#C25E00" : COLORS.goldDark;
-    c.beginPath();
-    c.moveTo(0, -r * 0.28);
-    c.lineTo(r * 0.22, 0);
-    c.lineTo(0, r * 0.28);
-    c.lineTo(-r * 0.22, 0);
-    c.closePath();
-    c.fill();
 
-    c.fillStyle = "#FFFFFF";
-    c.font = "900 12px system-ui, -apple-system, sans-serif";
+    // Mini coin icon above text
+    c.fillStyle = "#FFF8D6";
+    c.strokeStyle = comeback ? COLORS.comebackDark : COLORS.goldDark;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, -r * 0.36, 9, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = comeback ? COLORS.comebackDark : COLORS.goldDark;
+    c.font = "900 10px system-ui, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const incomeLabel = "+" + playerState.tapIncome + "G";
-    c.fillText(incomeLabel, 0, r * 0.44);
+    c.fillText("G", 0, -r * 0.35);
+
+    // Clear action label: 連打！
+    c.fillStyle = "#FFFFFF";
+    c.font = "900 " + Math.round(r * 0.34) + "px 'Hiragino Maru Gothic ProN', system-ui, sans-serif";
+    c.fillText("連打！", 0, 2);
+
+    // Clear income label: +3G / タップ
+    c.fillStyle = comeback ? "#7C3500" : "#6E5000";
+    c.font = "800 11px system-ui, sans-serif";
+    c.fillText("+" + playerState.tapIncome + "G / タップ", 0, r * 0.41);
 
     if (comeback) {
-      c.fillStyle = "#C25E00";
-      c.font = "900 10px system-ui, -apple-system, sans-serif";
-      c.fillText("×1.3", 0, -r * 0.44);
+      c.fillStyle = "#FFFFFF";
+      c.font = "900 10px system-ui, sans-serif";
+      c.fillText("ぎゃくてん ×1.3", 0, -r * 0.62);
     }
-    c.restore();
 
     c.restore();
+
+    // Gentle tapping finger cue on first round's opening seconds
+    if (showHandHint) {
+      const bob = Math.abs(Math.sin(time * 7.5)) * 10;
+      c.save();
+      if (isRotated) c.rotate(Math.PI);
+      c.translate(r * 0.66, r * 0.56 - bob);
+      // Expanding tap ring under finger tip
+      c.strokeStyle = "rgba(36, 41, 51, 0.25)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 0, 8 + (10 - bob) * 0.8, 0, Math.PI * 2);
+      c.stroke();
+      // Clean flat pill pointer icon
+      c.fillStyle = "#FFFFFF";
+      c.strokeStyle = COLORS.text;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 0, 9, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = COLORS.text;
+      c.font = "900 9px system-ui, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("TAP", 0, 0.5);
+      c.restore();
+    }
+
+    c.restore();
+  }
+
+  function drawStar(c, rOuter, rInner, points) {
+    c.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = (Math.PI * i) / points - Math.PI * 0.5;
+      const r = i % 2 === 0 ? rOuter : rInner;
+      if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
   }
 
   function drawBonusRing(c, bonus, time) {
@@ -479,20 +621,19 @@
     c.translate(bonus.x, bonus.y);
     c.scale(pulse * bonus.spawnScale, pulse * bonus.spawnScale);
 
-    // Expanding outer ring
-    c.strokeStyle = "rgba(242, 183, 5, 0.35)";
+    // Radiating bonus ripple
+    const wave = (time * 1.4) % 1;
+    c.strokeStyle = "rgba(242, 183, 5, " + (1 - wave) * 0.55 + ")";
     c.lineWidth = 3;
     c.beginPath();
-    c.arc(0, 0, r * (1.28 + Math.sin(time * 6) * 0.08), 0, Math.PI * 2);
+    c.arc(0, 0, r * (1.0 + wave * 0.75), 0, Math.PI * 2);
     c.stroke();
 
-    // Shadow
     c.fillStyle = COLORS.shadowStrong;
     c.beginPath();
-    c.arc(0, 3, r, 0, Math.PI * 2);
+    c.arc(0, 4, r, 0, Math.PI * 2);
     c.fill();
 
-    // White + Gold ring
     c.fillStyle = "#FFFFFF";
     c.beginPath();
     c.arc(0, 0, r, 0, Math.PI * 2);
@@ -500,31 +641,71 @@
 
     c.fillStyle = COLORS.gold;
     c.beginPath();
-    c.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    c.arc(0, 0, r * 0.80, 0, Math.PI * 2);
     c.fill();
 
     c.strokeStyle = COLORS.goldDark;
-    c.lineWidth = 2.5;
+    c.lineWidth = 2.6;
     c.beginPath();
     c.arc(0, 0, r * 0.92, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * lifeRatio);
     c.stroke();
 
+    c.save();
+    if (bonus.team === "p2" && bonus.rotated) c.rotate(Math.PI);
+
+    // Crisp sparkle star on top-right
+    c.save();
+    c.translate(r * 0.65, -r * 0.62);
+    c.rotate(time * 2.5);
     c.fillStyle = "#FFFFFF";
-    c.font = "900 10px system-ui, sans-serif";
+    c.strokeStyle = COLORS.goldDark;
+    c.lineWidth = 1.2;
+    drawStar(c, 8, 3.2, 4);
+    c.fill();
+    c.stroke();
+    c.restore();
+
+    c.fillStyle = "#FFFFFF";
+    c.font = "900 11px system-ui, sans-serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
-    if (bonus.team === "p2" && bonus.rotated) c.rotate(Math.PI);
-    c.fillText("+" + bonus.value, 0, 0.5);
+    c.fillText("+" + bonus.value, 0, 1);
+
+    // "ボーナス！" tag below
+    c.fillStyle = COLORS.goldDark;
+    c.font = "900 9px system-ui, sans-serif";
+    c.fillText("ボーナス！", 0, r + 9);
+    c.restore();
 
     c.restore();
   }
 
-  function drawPlacementGrid(c, team, gridSlots, alpha, time, isCpu) {
+  function drawPlacementGrid(c, team, playerState, alpha, time, isHiddenOpponent) {
     if (alpha <= 0.01) return;
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
+    const g = getLayout().grid;
+    const selectedDef = UNIT_MAP[playerState.selectedUnit];
+    const canAfford = selectedDef && playerState.gold >= selectedDef.cost && !playerState.ready;
+    const blink = 0.5 + 0.5 * Math.sin(time * 4.5);
 
     c.save();
     c.globalAlpha = alpha;
+
+    // Row labels (前 / 中 / 後) along left side
+    const rowLabels = ["前", "中", "後"];
+    c.font = "800 10px 'Hiragino Maru Gothic ProN', system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      const cell0 = getCellCenter(team, r, 0);
+      const isPref = !isHiddenOpponent && canAfford && selectedDef.preferRow === r;
+      c.fillStyle = isPref ? pal.main : COLORS.textMuted;
+      c.save();
+      c.translate(g.left - 12, cell0.y);
+      if (team === "p2" && isHiddenOpponent === false) c.rotate(Math.PI);
+      c.fillText(rowLabels[r], 0, 0);
+      c.restore();
+    }
 
     for (let r = 0; r < CONST.GRID_ROWS; r++) {
       for (let col = 0; col < CONST.GRID_COLS; col++) {
@@ -535,28 +716,84 @@
         const w = cell.w - pad * 2;
         const h = cell.h - pad * 2;
 
-        const slot = gridSlots[r] && gridSlots[r][col];
-        c.fillStyle = slot ? pal.soft : "rgba(255, 255, 255, 0.55)";
-        c.strokeStyle = slot ? pal.main : "rgba(36, 41, 51, 0.10)";
-        c.lineWidth = slot ? 1.5 : 1;
-        roundRectPath(c, x, y, w, h, 10);
-        c.fill();
-        c.stroke();
+        const slot = playerState.grid[r] && playerState.grid[r][col];
+        const isPref = !slot && !isHiddenOpponent && canAfford && selectedDef.preferRow === r;
 
-        // Subtle front-row indicator line
-        if (r === 0 && !slot) {
-          c.fillStyle = pal.soft;
-          const barY = team === "p1" ? y + 3 : y + h - 5;
-          roundRectPath(c, x + w * 0.3, barY, w * 0.4, 2.5, 2);
+        c.save();
+        if (slot) {
+          c.fillStyle = isHiddenOpponent ? "rgba(36, 41, 51, 0.06)" : pal.soft;
+          c.strokeStyle = isHiddenOpponent ? "rgba(36, 41, 51, 0.16)" : pal.main;
+          c.lineWidth = 1.6;
+          roundRectPath(c, x, y, w, h, 10);
           c.fill();
+          c.stroke();
+        } else if (!isHiddenOpponent && canAfford) {
+          // Gently pulsing dashed target indicator for valid empty cells
+          const baseOp = isPref ? 0.24 + blink * 0.18 : 0.07 + blink * 0.09;
+          c.fillStyle = team === "p1"
+            ? "rgba(42, 106, 228, " + (baseOp * 0.48) + ")"
+            : "rgba(224, 82, 82, " + (baseOp * 0.48) + ")";
+          c.strokeStyle = team === "p1"
+            ? "rgba(42, 106, 228, " + (isPref ? 0.65 : 0.28) + ")"
+            : "rgba(224, 82, 82, " + (isPref ? 0.65 : 0.28) + ")";
+          c.lineWidth = isPref ? 1.8 : 1.2;
+          c.setLineDash([4, 3]);
+          roundRectPath(c, x, y, w, h, 10);
+          c.fill();
+          c.stroke();
+          c.setLineDash([]);
+        } else {
+          c.fillStyle = "rgba(255, 255, 255, 0.50)";
+          c.strokeStyle = "rgba(36, 41, 51, 0.10)";
+          c.lineWidth = 1;
+          roundRectPath(c, x, y, w, h, 10);
+          c.fill();
+          c.stroke();
         }
+        c.restore();
 
-        if (slot && !isCpu) {
+        if (!slot) continue;
+
+        if (isHiddenOpponent) {
+          // Face-down "?" card so neither side can counter-pick during placement
+          const bounce = slot.bounce != null ? slot.bounce : 1;
+          c.save();
+          c.translate(cell.x, cell.y);
+          c.scale(bounce, bounce);
+          c.fillStyle = pal.main;
+          roundRectPath(c, -15, -15, 30, 30, 8);
+          c.fill();
+          c.fillStyle = "#FFFFFF";
+          c.font = "900 17px system-ui, sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText("?", 0, 1);
+          c.restore();
+        } else {
           const bounce = slot.bounce != null ? slot.bounce : 1;
           drawSquadPreview(c, cell.x, cell.y, slot, team, bounce, time);
-        } else if (slot && isCpu) {
-          const bounce = slot.bounce != null ? slot.bounce : 1;
-          drawSquadPreview(c, cell.x, cell.y, slot, team, bounce, time);
+
+          // Tiny × recall badge in corner (if not ready-locked)
+          if (!playerState.ready) {
+            const bx = x + w - 8;
+            const by = y + 8;
+            c.fillStyle = "#FFFFFF";
+            c.strokeStyle = "rgba(36, 41, 51, 0.24)";
+            c.lineWidth = 1.2;
+            c.beginPath();
+            c.arc(bx, by, 6.2, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+            c.strokeStyle = COLORS.textMuted;
+            c.lineWidth = 1.5;
+            c.lineCap = "round";
+            c.beginPath();
+            c.moveTo(bx - 2.3, by - 2.3);
+            c.lineTo(bx + 2.3, by + 2.3);
+            c.moveTo(bx + 2.3, by - 2.3);
+            c.lineTo(bx - 2.3, by + 2.3);
+            c.stroke();
+          }
         }
       }
     }
@@ -564,27 +801,19 @@
     c.restore();
   }
 
-  function getSquadOffsets(count, unitId) {
+  function getSquadOffsets(count) {
     if (count === 1) return [{ x: 0, y: 0 }];
-    if (count === 2) return [{ x: -9, y: 0 }, { x: 9, y: 0 }];
-    if (count === 3) {
-      const spread = unitId === "shield" ? 9.5 : 9;
-      return [{ x: 0, y: -5.5 }, { x: -spread, y: 6 }, { x: spread, y: 6 }];
-    }
-    return [
-      { x: -8, y: -6 },
-      { x: 8, y: -6 },
-      { x: -8, y: 6 },
-      { x: 8, y: 6 }
-    ];
+    if (count === 2) return [{ x: -10, y: 0 }, { x: 10, y: 0 }];
+    if (count === 3) return [{ x: 0, y: -6.5 }, { x: -10.5, y: 6.5 }, { x: 10.5, y: 6.5 }];
+    return [{ x: -9, y: -6.5 }, { x: 9, y: -6.5 }, { x: -9, y: 6.5 }, { x: 9, y: 6.5 }];
   }
 
   function drawSquadPreview(c, cx, cy, slot, team, bounce, time) {
-    const unitDef = global.PaperData.UNIT_MAP[slot.type];
+    const unitDef = UNIT_MAP[slot.type];
     if (!unitDef) return;
     const count = slot.survivor && slot.count ? slot.count : unitDef.squadSize;
-    const offsets = getSquadOffsets(count, unitDef.id);
-    const dir = team === "p1" ? -1 : 1; // face toward enemy
+    const offsets = getSquadOffsets(count);
+    const dir = team === "p1" ? -1 : 1;
 
     for (let i = 0; i < offsets.length; i++) {
       const o = offsets[i];
@@ -595,7 +824,7 @@
         x: cx + o.x,
         y: cy + oy,
         dir,
-        scale: bounce * 0.86,
+        scale: bounce * (count === 1 ? 0.92 : 0.72),
         walkPhase: time * 2.2 + i * 1.1,
         flash: 0,
         armRecoil: 0,
@@ -605,55 +834,54 @@
     }
 
     if (slot.survivor) {
-      // Tiny green survival dot indicator
       c.fillStyle = COLORS.ready;
       c.beginPath();
-      c.arc(cx + 18, cy - (team === "p1" ? 13 : -13), 3.2, 0, Math.PI * 2);
+      c.arc(cx - 17, cy + (team === "p1" ? -13 : 13), 3.4, 0, Math.PI * 2);
       c.fill();
     }
   }
 
-  // ===== 7 Geometric Vector Units =====
+  // ===== 7 Unmistakable Flat-Pictogram Units (1.3x battle size) =====
   function drawUnitShape(c, u) {
     const pal = u.team === "p1" ? COLORS.blue : COLORS.red;
     const flash = u.flash > 0;
     const main = flash ? "#FFFFFF" : pal.main;
     const dark = flash ? "#FFFFFF" : pal.dark;
     const white = "#FFFFFF";
-    const strokeDark = flash ? "#FFFFFF" : COLORS.text;
-    const scale = u.scale || 1;
-    const angle = u.dir < 0 ? 0 : Math.PI; // local -Y is forward (toward opponent)
+    const ink = flash ? "#FFFFFF" : COLORS.text;
+    const battleScale = u.isPreview ? 1.0 : 1.3;
+    const scale = (u.scale || 1) * battleScale;
+    const angle = u.dir < 0 ? 0 : Math.PI;
 
     c.save();
     c.translate(u.x, u.y);
 
-    // 1. Ground shadow (detached lower for flying dragon)
+    // Ground shadow
     if (u.type === "dragon") {
       const flap = Math.sin(u.walkPhase * 2.4);
       c.fillStyle = "rgba(36, 41, 51, 0.14)";
       c.beginPath();
-      c.ellipse(0, 18 + flap * 1.5, 13 * scale, 5.5 * scale, 0, 0, Math.PI * 2);
+      c.ellipse(0, 20 + flap * 1.5, 13 * scale * 0.85, 5.2 * scale * 0.85, 0, 0, Math.PI * 2);
       c.fill();
     } else {
-      const rShadow = u.type === "catapult" ? 12 : u.type === "shield" ? 9.5 : 7.5;
+      const rs = u.type === "catapult" ? 11.5 : 8.2;
       c.fillStyle = COLORS.shadow;
       c.beginPath();
-      c.ellipse(0, 4.5 * scale, rShadow * scale, (rShadow * 0.48) * scale, 0, 0, Math.PI * 2);
+      c.ellipse(0, 6.2 * scale, rs * scale, (rs * 0.44) * scale, 0, 0, Math.PI * 2);
       c.fill();
     }
 
-    // Subtle waddle bob while walking
-    const bob = u.isPreview ? 0 : Math.abs(Math.sin(u.walkPhase)) * (u.type === "dragon" ? 2.5 : 1.8);
+    const bob = u.isPreview ? 0 : Math.abs(Math.sin(u.walkPhase)) * (u.type === "dragon" ? 2.5 : 1.9);
     c.translate(0, -bob);
     c.scale(scale, scale);
 
-    // Cavalry motion trail behind body
+    // Cavalry motion chevron trail
     if (u.type === "cavalry" && !u.isPreview) {
       c.save();
       c.rotate(angle);
       c.fillStyle = pal.soft;
       c.beginPath();
-      c.moveTo(0, 4);
+      c.moveTo(0, 6);
       c.lineTo(-6, 17);
       c.lineTo(0, 13);
       c.lineTo(6, 17);
@@ -662,297 +890,384 @@
       c.restore();
     }
 
-    c.rotate(angle);
+    // Orient subtle facing (mirror horizontally for p2 where needed? Keep readable upright!)
+    const flip = u.dir > 0 ? -1 : 1;
 
     switch (u.type) {
       case "infantry": {
-        // Diagonal sword line
-        c.strokeStyle = strokeDark;
-        c.lineWidth = 2.2;
-        c.lineCap = "round";
-        c.beginPath();
-        c.moveTo(4.5, 2.5);
-        c.lineTo(9.5, -8.5);
+        // Helmeted head + shoulders + cross-guard sword
+        c.fillStyle = main;
+        c.strokeStyle = ink;
+        c.lineWidth = 1.2;
+        roundRectPath(c, -6.5, 1.5, 11, 5.5, 2.5);
+        c.fill();
         c.stroke();
 
-        // Body circle
-        c.fillStyle = main;
+        // Dome helmet
         c.beginPath();
-        c.arc(0, 0, 6.8, 0, Math.PI * 2);
+        c.arc(-1, 0, 6.2, Math.PI, 0);
+        c.lineTo(5.2, 2.5);
+        c.lineTo(-7.2, 2.5);
+        c.closePath();
         c.fill();
+        c.stroke();
 
-        // Highlight dot
+        // Visor stripe
         if (!flash) {
-          c.fillStyle = "rgba(255,255,255,0.48)";
-          c.beginPath();
-          c.arc(-2.1, -2.2, 2.1, 0, Math.PI * 2);
+          c.fillStyle = "rgba(255,255,255,0.85)";
+          roundRectPath(c, -5.2, -1.5, 8.4, 2.1, 1);
           c.fill();
         }
 
-        // Small round shield
-        c.fillStyle = white;
-        c.strokeStyle = main;
-        c.lineWidth = 1.8;
+        // Cross-guard sword on right
+        c.strokeStyle = ink;
+        c.lineWidth = 2.0;
+        c.lineCap = "round";
         c.beginPath();
-        c.arc(-5.6, -1.8, 3.3, 0, Math.PI * 2);
-        c.fill();
+        c.moveTo(6.8, 5.5);
+        c.lineTo(6.8, -8.5 * flip + (flip < 0 ? 0 : 0));
         c.stroke();
+        c.beginPath();
+        c.moveTo(3.8, 1.8);
+        c.lineTo(9.8, 1.8);
+        c.stroke();
+        if (!flash) {
+          c.fillStyle = COLORS.gold;
+          c.beginPath();
+          c.arc(6.8, 6.5, 1.4, 0, Math.PI * 2);
+          c.fill();
+        }
         break;
       }
 
       case "shield": {
-        // Larger rounded capsule body
+        // Big unmistakable heraldic crest shield
         c.fillStyle = main;
-        roundRectPath(c, -8.2, -5.2, 16.4, 10.6, 5.2);
-        c.fill();
-
-        // Inner highlight
-        if (!flash) {
-          c.fillStyle = "rgba(255,255,255,0.34)";
-          roundRectPath(c, -5.4, -2.2, 6, 3.2, 1.6);
-          c.fill();
-        }
-
-        // Thick curved front shield arc
-        c.strokeStyle = strokeDark;
-        c.lineWidth = 3.2;
-        c.lineCap = "round";
+        c.strokeStyle = ink;
+        c.lineWidth = 1.6;
         c.beginPath();
-        c.arc(0, 2.5, 11.2, -Math.PI * 0.78, -Math.PI * 0.22);
+        c.moveTo(0, -9.2);
+        c.lineTo(8.5, -5.8);
+        c.lineTo(8.5, 1.2);
+        c.quadraticCurveTo(8.5, 6.8, 0, 9.8);
+        c.quadraticCurveTo(-8.5, 6.8, -8.5, 1.2);
+        c.lineTo(-8.5, -5.8);
+        c.closePath();
+        c.fill();
         c.stroke();
 
+        // White cross emblem
         c.strokeStyle = white;
-        c.lineWidth = 1.5;
+        c.lineWidth = 2.1;
+        c.lineCap = "round";
         c.beginPath();
-        c.arc(0, 2.5, 11.2, -Math.PI * 0.73, -Math.PI * 0.27);
+        c.moveTo(0, -4.8);
+        c.lineTo(0, 5.4);
+        c.moveTo(-4.8, -0.2);
+        c.lineTo(4.8, -0.2);
         c.stroke();
         break;
       }
 
       case "archer": {
-        // Front bow arc
-        c.strokeStyle = strokeDark;
-        c.lineWidth = 2.0;
+        // Curved bow + string + feathered arrow pointing forward
+        c.save();
+        c.rotate(angle);
+        c.strokeStyle = main;
+        c.lineWidth = 2.6;
         c.lineCap = "round";
         c.beginPath();
-        c.arc(0, 0.5, 9.2, -Math.PI * 0.76, -Math.PI * 0.24);
+        c.arc(0, 3.2, 9.5, -Math.PI * 0.80, -Math.PI * 0.20);
         c.stroke();
 
         // Bowstring
-        c.strokeStyle = "rgba(36, 41, 51, 0.35)";
-        c.lineWidth = 1;
+        c.strokeStyle = ink;
+        c.lineWidth = 1.0;
         c.beginPath();
-        c.moveTo(-6.2, -5.8);
-        c.lineTo(6.2, -5.8);
+        c.moveTo(-7.7, -2.5);
+        c.lineTo(7.7, -2.5);
         c.stroke();
 
-        // Body circle
+        // Arrow shaft + tip + fletching
+        c.strokeStyle = ink;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(0, 6.5);
+        c.lineTo(0, -8.5);
+        c.stroke();
+
         c.fillStyle = main;
         c.beginPath();
-        c.arc(0, 0, 6.2, 0, Math.PI * 2);
+        c.moveTo(0, -11.5);
+        c.lineTo(-3.2, -6.5);
+        c.lineTo(3.2, -6.5);
+        c.closePath();
         c.fill();
 
-        if (!flash) {
-          c.fillStyle = "rgba(255,255,255,0.45)";
-          c.beginPath();
-          c.arc(-1.8, -1.8, 1.8, 0, Math.PI * 2);
-          c.fill();
-        }
+        c.strokeStyle = main;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-2.8, 7.8);
+        c.lineTo(0, 4.5);
+        c.lineTo(2.8, 7.8);
+        c.stroke();
+        c.restore();
         break;
       }
 
       case "cavalry": {
-        // Streamlined chevron / teardrop spearhead
+        // Chess knight horse profile + lance
+        c.save();
+        c.scale(flip, 1);
         c.fillStyle = main;
+        c.strokeStyle = ink;
+        c.lineWidth = 1.3;
+        c.lineJoin = "round";
         c.beginPath();
-        c.moveTo(0, -11.5);
-        c.quadraticCurveTo(8.5, -1, 7.2, 8.2);
-        c.lineTo(0, 4.2);
-        c.lineTo(-7.2, 8.2);
-        c.quadraticCurveTo(-8.5, -1, 0, -11.5);
+        c.moveTo(-5.8, 8.2);
+        c.lineTo(-5.2, 0.8);
+        c.quadraticCurveTo(-5, -5.2, 0.8, -7.2);
+        c.lineTo(0, -9.8);
+        c.lineTo(3.4, -7.0);
+        c.quadraticCurveTo(7.5, -5.6, 7.6, -2.4);
+        c.quadraticCurveTo(7.5, -0.5, 4.5, -0.8);
+        c.lineTo(1.8, -1.6);
+        c.lineTo(0.8, 2.2);
+        c.lineTo(4.8, 8.2);
         c.closePath();
         c.fill();
+        c.stroke();
 
         if (!flash) {
-          c.fillStyle = "rgba(255,255,255,0.45)";
+          c.fillStyle = white;
           c.beginPath();
-          c.moveTo(0, -8.5);
-          c.lineTo(3.2, 1.5);
-          c.lineTo(0, -0.5);
-          c.lineTo(-3.2, 1.5);
-          c.closePath();
+          c.arc(2.6, -3.5, 1.0, 0, Math.PI * 2);
           c.fill();
         }
+
+        // Forward lance
+        c.strokeStyle = ink;
+        c.lineWidth = 1.8;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(-8, 4.5);
+        c.lineTo(10.5, -6.5);
+        c.stroke();
+        c.restore();
         break;
       }
 
       case "mage": {
-        // Body circle
+        // Pointed wizard hat + glowing star staff
         c.fillStyle = main;
-        c.beginPath();
-        c.arc(0, 0, 7.2, 0, Math.PI * 2);
-        c.fill();
-
-        // Inner white ring
-        c.strokeStyle = white;
-        c.lineWidth = 1.9;
-        c.beginPath();
-        c.arc(0, 0, 3.6, 0, Math.PI * 2);
-        c.stroke();
-
-        // Orbiting light orb
-        const oa = u.walkPhase * 1.9;
-        const ox = Math.cos(oa) * 10.2;
-        const oy = Math.sin(oa) * 10.2;
-        c.fillStyle = COLORS.gold;
-        c.beginPath();
-        c.arc(ox, oy, 2.7, 0, Math.PI * 2);
-        c.fill();
-
-        const ox2 = Math.cos(oa + Math.PI) * 9.5;
-        const oy2 = Math.sin(oa + Math.PI) * 9.5;
-        c.fillStyle = white;
-        c.strokeStyle = main;
+        c.strokeStyle = ink;
         c.lineWidth = 1.2;
+        c.lineJoin = "round";
+        // Cone
         c.beginPath();
-        c.arc(ox2, oy2, 2.0, 0, Math.PI * 2);
+        c.moveTo(-2, -9.8);
+        c.lineTo(4.8, 4.2);
+        c.lineTo(-8.8, 4.2);
+        c.closePath();
         c.fill();
         c.stroke();
+        // Brim
+        c.beginPath();
+        c.ellipse(-2, 4.8, 8.2, 2.6, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        if (!flash) {
+          c.fillStyle = "rgba(255,255,255,0.85)";
+          roundRectPath(c, -6.2, 1.6, 8.4, 2, 1);
+          c.fill();
+        }
+
+        // Staff + orbiting star
+        c.strokeStyle = ink;
+        c.lineWidth = 2.0;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(7.4, 8.5);
+        c.lineTo(7.4, -4.5);
+        c.stroke();
+        c.save();
+        c.translate(7.4, -6.6 + Math.sin(u.walkPhase * 2) * 1.2);
+        c.fillStyle = flash ? "#FFFFFF" : COLORS.gold;
+        drawStar(c, 4.6, 1.9, 5);
+        c.fill();
+        c.restore();
         break;
       }
 
       case "catapult": {
-        // Side wheels
-        c.fillStyle = strokeDark;
-        roundRectPath(c, -11.5, -5.5, 3.4, 11, 1.6);
-        c.fill();
-        roundRectPath(c, 8.1, -5.5, 3.4, 11, 1.6);
-        c.fill();
-
-        // Rounded cart body
-        c.fillStyle = main;
-        roundRectPath(c, -8.5, -7.2, 17, 14.4, 4.5);
-        c.fill();
-
-        // Flexing arm line
-        const flex = (u.armRecoil || 0) * 6;
-        c.strokeStyle = strokeDark;
-        c.lineWidth = 3.0;
+        // Two clear wheels + body + throwing arm + boulder
+        const flex = (u.armRecoil || 0) * 8;
+        c.strokeStyle = ink;
+        c.lineWidth = 2.4;
         c.lineCap = "round";
         c.beginPath();
-        c.moveTo(0, 6);
-        c.quadraticCurveTo(0, -1, 0, -10.5 + flex);
+        c.moveTo(0, 3);
+        c.lineTo(-5.5, -9.5 + flex);
         c.stroke();
-
-        // Stone cup
-        c.fillStyle = white;
-        c.strokeStyle = strokeDark;
-        c.lineWidth = 1.6;
+        c.fillStyle = flash ? "#FFFFFF" : "#6B7280";
+        c.strokeStyle = ink;
+        c.lineWidth = 1.2;
         c.beginPath();
-        c.arc(0, -10.5 + flex, 3.5, 0, Math.PI * 2);
+        c.arc(-5.5, -10 + flex, 3.6, 0, Math.PI * 2);
         c.fill();
         c.stroke();
+
+        // Cart chassis
+        c.fillStyle = main;
+        c.strokeStyle = ink;
+        c.lineWidth = 1.3;
+        roundRectPath(c, -9.5, -0.8, 19, 6.2, 2.5);
+        c.fill();
+        c.stroke();
+
+        // Twin wheels
+        for (const wx of [-5.8, 5.8]) {
+          c.fillStyle = white;
+          c.strokeStyle = ink;
+          c.lineWidth = 2.2;
+          c.beginPath();
+          c.arc(wx, 5.8, 4.0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          c.fillStyle = main;
+          c.beginPath();
+          c.arc(wx, 5.8, 1.3, 0, Math.PI * 2);
+          c.fill();
+        }
         break;
       }
 
       case "dragon": {
-        const wing = Math.sin(u.walkPhase * 2.5) * 4.5;
-        // Smooth flapping triangle wings
+        // Distinct wings + tail + horned head silhouette
+        const wing = Math.sin(u.walkPhase * 2.5) * 4.2;
+        c.save();
+        c.rotate(angle);
         c.fillStyle = main;
+        c.strokeStyle = ink;
+        c.lineWidth = 1.2;
+        c.lineJoin = "round";
+
+        // Spread bat/dragon wings
         c.beginPath();
-        c.moveTo(0, -13);
-        c.lineTo(18, 2 + wing);
-        c.lineTo(7, 4.5 + wing * 0.4);
-        c.lineTo(0, 12);
-        c.lineTo(-7, 4.5 + wing * 0.4);
-        c.lineTo(-18, 2 + wing);
+        c.moveTo(0, -3.5);
+        c.lineTo(17.5, -7.5 + wing);
+        c.lineTo(14.5, 4.5 + wing * 0.6);
+        c.lineTo(5.5, 2.5);
+        c.lineTo(3.2, 13.5);
+        c.lineTo(0, 17.0); // tail tip
+        c.lineTo(-3.2, 13.5);
+        c.lineTo(-5.5, 2.5);
+        c.lineTo(-14.5, 4.5 + wing * 0.6);
+        c.lineTo(-17.5, -7.5 + wing);
         c.closePath();
         c.fill();
+        c.stroke();
 
-        // Darker wing tips
+        // Darker wing edge triangles
         c.fillStyle = dark;
         c.beginPath();
-        c.moveTo(10, -2 + wing * 0.3);
-        c.lineTo(18, 2 + wing);
-        c.lineTo(8.5, 4 + wing * 0.4);
+        c.moveTo(7.5, -4.5 + wing * 0.3);
+        c.lineTo(17.5, -7.5 + wing);
+        c.lineTo(14.5, 4.5 + wing * 0.6);
         c.closePath();
         c.fill();
         c.beginPath();
-        c.moveTo(-10, -2 + wing * 0.3);
-        c.lineTo(-18, 2 + wing);
-        c.lineTo(-8.5, 4 + wing * 0.4);
+        c.moveTo(-7.5, -4.5 + wing * 0.3);
+        c.lineTo(-17.5, -7.5 + wing);
+        c.lineTo(-14.5, 4.5 + wing * 0.6);
         c.closePath();
         c.fill();
 
-        // Inner crest highlight
+        // Dragon head diamond
+        c.fillStyle = main;
+        c.beginPath();
+        c.moveTo(0, -14.2);
+        c.lineTo(4.2, -5.5);
+        c.lineTo(0, -3);
+        c.lineTo(-4.2, -5.5);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
         if (!flash) {
-          c.fillStyle = "rgba(255,255,255,0.45)";
+          c.fillStyle = COLORS.gold;
           c.beginPath();
-          c.moveTo(0, -10);
-          c.lineTo(5, 1.5);
-          c.lineTo(0, -1);
-          c.lineTo(-5, 1.5);
-          c.closePath();
+          c.arc(0, -9.2, 1.9, 0, Math.PI * 2);
           c.fill();
         }
-
-        // Golden head jewel
-        c.fillStyle = COLORS.gold;
-        c.beginPath();
-        c.arc(0, -10.5, 2.8, 0, Math.PI * 2);
-        c.fill();
+        c.restore();
         break;
       }
     }
 
     c.restore();
 
-    // Very slim damage bar only when damaged in battle
+    // Slim damage HP bar only when hurt
     if (!u.isPreview && u.hpRatio != null && u.hpRatio < 0.999 && u.hpRatio > 0) {
-      const bw = u.type === "dragon" ? 26 : 14;
-      const by = u.y - (u.type === "dragon" ? 20 : 12);
+      const bw = u.type === "dragon" ? 30 : 18;
+      const by = u.y - (u.type === "dragon" ? 26 : 16);
       c.fillStyle = "rgba(36, 41, 51, 0.16)";
-      roundRectPath(c, u.x - bw * 0.5, by, bw, 2.5, 1.5);
+      roundRectPath(c, u.x - bw * 0.5, by, bw, 3, 1.5);
       c.fill();
       c.fillStyle = pal.main;
-      roundRectPath(c, u.x - bw * 0.5, by, bw * Math.max(0, u.hpRatio), 2.5, 1.5);
+      roundRectPath(c, u.x - bw * 0.5, by, bw * Math.max(0, u.hpRatio), 3, 1.5);
       c.fill();
     }
   }
 
   function drawProjectile(c, p) {
-    const t = p.t; // 0 -> 1
+    const t = p.t;
     const pal = p.team === "p1" ? COLORS.blue : COLORS.red;
 
     if (p.kind === "arrow") {
       const x = p.sx + (p.tx - p.sx) * t;
       const y = p.sy + (p.ty - p.sy) * t;
-      const prevT = Math.max(0, t - 0.22);
-      const px = p.sx + (p.tx - p.sx) * prevT;
-      const py = p.sy + (p.ty - p.sy) * prevT;
+      const dx = p.tx - p.sx;
+      const dy = p.ty - p.sy;
+      const ang = Math.atan2(dy, dx);
 
-      // Ground shadow
-      c.strokeStyle = COLORS.shadow;
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(px, py + 5);
-      c.lineTo(x, y + 5);
-      c.stroke();
-
-      // White trail
-      c.strokeStyle = "rgba(255,255,255,0.82)";
-      c.lineWidth = 2.4;
+      // Trail line
+      const prevT = Math.max(0, t - 0.24);
+      const px = p.sx + dx * prevT;
+      const py = p.sy + dy * prevT;
+      c.strokeStyle = "rgba(255,255,255,0.85)";
+      c.lineWidth = 2.6;
       c.lineCap = "round";
       c.beginPath();
       c.moveTo(px, py);
       c.lineTo(x, y);
       c.stroke();
 
-      // Tiny colored tip
-      c.fillStyle = pal.dark;
+      // Clear arrow silhouette
+      c.save();
+      c.translate(x, y);
+      c.rotate(ang);
+      c.strokeStyle = COLORS.text;
+      c.lineWidth = 2.0;
       c.beginPath();
-      c.arc(x, y, 2.2, 0, Math.PI * 2);
+      c.moveTo(-10, 0);
+      c.lineTo(4, 0);
+      c.stroke();
+      c.fillStyle = pal.main;
+      c.beginPath();
+      c.moveTo(8, 0);
+      c.lineTo(2, -3.2);
+      c.lineTo(2, 3.2);
+      c.closePath();
       c.fill();
+      c.strokeStyle = pal.main;
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(-11, -3);
+      c.lineTo(-7, 0);
+      c.lineTo(-11, 3);
+      c.stroke();
+      c.restore();
       return;
     }
 
@@ -961,16 +1276,15 @@
       const y = p.sy + (p.ty - p.sy) * t;
       c.fillStyle = COLORS.shadow;
       c.beginPath();
-      c.ellipse(x, y + 6, 4.5, 2.5, 0, 0, Math.PI * 2);
+      c.ellipse(x, y + 7, 5.5, 2.8, 0, 0, Math.PI * 2);
       c.fill();
-
       c.fillStyle = pal.main;
       c.beginPath();
-      c.arc(x, y, 5.2, 0, Math.PI * 2);
+      c.arc(x, y, 6.2, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = "#FFFFFF";
       c.beginPath();
-      c.arc(x, y, 2.4, 0, Math.PI * 2);
+      c.arc(x, y, 2.9, 0, Math.PI * 2);
       c.fill();
       return;
     }
@@ -978,26 +1292,27 @@
     if (p.kind === "rock") {
       const x = p.sx + (p.tx - p.sx) * t;
       const groundY = p.sy + (p.ty - p.sy) * t;
-      const arcH = Math.max(46, Math.min(92, p.dist * 0.34));
+      const arcH = Math.max(50, Math.min(96, p.dist * 0.35));
       const lift = Math.sin(t * Math.PI) * arcH;
       const y = groundY - lift;
 
-      // Detached ground shadow
       const sScale = 1 - Math.sin(t * Math.PI) * 0.38;
       c.fillStyle = "rgba(36, 41, 51, 0.16)";
       c.beginPath();
-      c.ellipse(x, groundY, 7.5 * sScale, 4.2 * sScale, 0, 0, Math.PI * 2);
+      c.ellipse(x, groundY, 8.5 * sScale, 4.6 * sScale, 0, 0, Math.PI * 2);
       c.fill();
 
-      // Flying boulder
-      const rScale = 1 + Math.sin(t * Math.PI) * 0.35;
+      const rScale = 1 + Math.sin(t * Math.PI) * 0.38;
       c.fillStyle = "#5B606A";
+      c.strokeStyle = COLORS.text;
+      c.lineWidth = 1.2;
       c.beginPath();
-      c.arc(x, y, 6.2 * rScale, 0, Math.PI * 2);
+      c.arc(x, y, 6.8 * rScale, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = "#8C919B";
+      c.stroke();
+      c.fillStyle = "#9BA1AB";
       c.beginPath();
-      c.arc(x - 1.8, y - 1.8, 2.6 * rScale, 0, Math.PI * 2);
+      c.arc(x - 2, y - 2, 2.7 * rScale, 0, Math.PI * 2);
       c.fill();
     }
   }
@@ -1007,16 +1322,32 @@
     const grad = c.createLinearGradient(f.sx, f.sy, f.tx, f.ty);
     const mainCol = f.team === "p1" ? "rgba(64, 165, 255, " : "rgba(246, 118, 52, ";
     grad.addColorStop(0, "rgba(255, 244, 180, " + (a * 0.95) + ")");
-    grad.addColorStop(0.55, mainCol + (a * 0.78) + ")");
+    grad.addColorStop(0.55, mainCol + (a * 0.80) + ")");
     grad.addColorStop(1, mainCol + "0)");
 
     c.save();
     c.strokeStyle = grad;
-    c.lineWidth = (10 + (1 - a) * 14) * a + 3;
+    c.lineWidth = (12 + (1 - a) * 16) * a + 4;
     c.lineCap = "round";
     c.beginPath();
     c.moveTo(f.sx, f.sy);
     c.lineTo(f.tx, f.ty);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawSlash(c, s) {
+    const p = s.age / s.maxAge;
+    const a = Math.max(0, 1 - p);
+    c.save();
+    c.translate(s.x, s.y);
+    c.rotate(s.angle);
+    c.globalAlpha = a * 0.92;
+    c.strokeStyle = "#FFFFFF";
+    c.lineWidth = 4.2 * (1 - p * 0.65);
+    c.lineCap = "round";
+    c.beginPath();
+    c.arc(0, 0, s.r + p * 6, -0.95, 0.95);
     c.stroke();
     c.restore();
   }
@@ -1026,24 +1357,21 @@
     const L = layout;
 
     ctx.save();
-    // Micro-shake only when castle is hit
     if (state.shake > 0.01) {
-      const sx = (Math.random() * 2 - 1) * state.shake;
-      const sy = (Math.random() * 2 - 1) * state.shake;
-      ctx.translate(sx, sy);
+      ctx.translate((Math.random() * 2 - 1) * state.shake, (Math.random() * 2 - 1) * state.shake);
     }
 
-    // Cached paper background
     ctx.drawImage(bgCanvas, 0, 0, L.width, L.height);
 
-    // Castles
+    // Castles (with crenellations, towers, waving flag, cracks)
     drawCastle(
       ctx,
       L.p2Castle,
       "p2",
       state.players.p2.castleHp / CONST.CASTLE_MAX_HP,
       state.players.p2.castleFlash,
-      state.players.p2.castleScale || 1
+      state.players.p2.castleScale || 1,
+      state.time
     );
     drawCastle(
       ctx,
@@ -1051,30 +1379,47 @@
       "p1",
       state.players.p1.castleHp / CONST.CASTLE_MAX_HP,
       state.players.p1.castleFlash,
-      state.players.p1.castleScale || 1
+      state.players.p1.castleScale || 1,
+      state.time
     );
 
-    // Phase 2 Grid (fade in/out smoothly)
+    // Phase 2 Grid (opponent hidden with "?" cards!)
     if (state.gridAlpha > 0.01 && state.phase !== "title") {
-      drawPlacementGrid(ctx, "p2", state.players.p2.grid, state.gridAlpha, state.time, state.mode === "cpu");
-      drawPlacementGrid(ctx, "p1", state.players.p1.grid, state.gridAlpha, state.time, false);
+      const hideP2 = state.phase === "place" || state.phase === "countdown";
+      const hideP1 = state.mode === "2p" && (state.phase === "place" || state.phase === "countdown");
+      // Wait: in 2P mode, players share the screen so keep BOTH players' own placed units visible ONLY?
+      // Better: hide CPU completely with "?", and in 2P hide opponent side only once a player taps OK? No, prompt says:
+      // "配置フェーズ中は相手マスの配置を「？マークの伏せカード」にして、バトル開始時に一斉オープン"
+      // In VS CPU: hide P2 (CPU) with "?", show P1 normally!
+      // In 2P: both sides sit across the screen, so showing "?" on P2 hides from P1; showing "?" on P1 hides from P2 —
+      // wait if both show "?", neither can see their own! So show "?" for CPU mode on P2, and in 2P show own side clearly or show "?" for the one who already pressed OK!
+      const maskP2 = state.mode === "cpu" ? hideP2 : (state.players.p2.ready && hideP2);
+      const maskP1 = state.mode === "cpu" ? false : (state.players.p1.ready && hideP1);
+
+      drawPlacementGrid(ctx, "p2", state.players.p2, state.gridAlpha, state.time, maskP2);
+      drawPlacementGrid(ctx, "p1", state.players.p1, state.gridAlpha, state.time, maskP1);
     }
 
-    // Phase 1 Gold Mines (also visible during tap_countdown so players can aim)
+    // Phase 1 Gold Mines (VS CPU hides huge top CPU button to focus eyes on bottom)
     if (state.mineAlpha > 0.01 && (state.phase === "tap" || state.phase === "tap_countdown")) {
       ctx.save();
       ctx.globalAlpha = state.mineAlpha;
       const timerRatio = state.phase === "tap_countdown" ? 1 : Math.max(0, Math.min(1, state.timer / CONST.TAP_DURATION));
-      drawMineNode(ctx, L.p2Mine, "p2", state.players.p2, timerRatio, state.mode === "2p", state.time);
-      drawMineNode(ctx, L.p1Mine, "p1", state.players.p1, timerRatio, false, state.time);
+      const showHand = state.round === 1 && state.phase === "tap" && state.timer > CONST.TAP_DURATION - 4.2;
+
+      if (state.mode === "2p") {
+        drawMineNode(ctx, L.p2Mine, "p2", state.players.p2, timerRatio, true, state.time, showHand);
+      }
+      drawMineNode(ctx, L.p1Mine, "p1", state.players.p1, timerRatio, false, state.time, showHand);
+
       if (state.phase === "tap") {
-        if (state.bonusP2 && state.bonusP2.active) drawBonusRing(ctx, state.bonusP2, state.time);
+        if (state.mode === "2p" && state.bonusP2 && state.bonusP2.active) drawBonusRing(ctx, state.bonusP2, state.time);
         if (state.bonusP1 && state.bonusP1.active) drawBonusRing(ctx, state.bonusP1, state.time);
       }
       ctx.restore();
     }
 
-    // Battle / Demo Units (ground first, then flying dragons)
+    // Battle Units (ground then flying)
     const groundUnits = [];
     const flyingUnits = [];
     for (let i = 0; i < state.units.length; i++) {
@@ -1101,7 +1446,14 @@
       });
     }
 
-    // Flame beams
+    // White melee slash arcs
+    if (state.slashes) {
+      for (let i = 0; i < state.slashes.length; i++) {
+        drawSlash(ctx, state.slashes[i]);
+      }
+    }
+
+    // Flames
     for (let i = 0; i < state.flames.length; i++) {
       drawFlame(ctx, state.flames[i]);
     }
@@ -1111,7 +1463,7 @@
       drawProjectile(ctx, state.projectiles[i]);
     }
 
-    // Flying dragons above projectiles
+    // Flying dragons
     for (let i = 0; i < flyingUnits.length; i++) {
       const u = flyingUnits[i];
       drawUnitShape(ctx, {
@@ -1129,7 +1481,7 @@
       });
     }
 
-    // Ripples & Shockwaves
+    // Ripples
     for (let i = 0; i < state.ripples.length; i++) {
       const rp = state.ripples[i];
       const p = rp.age / rp.maxAge;
@@ -1145,9 +1497,10 @@
       ctx.restore();
     }
 
-    // Flying coins to gold pill
+    // Flying coins
     for (let i = 0; i < state.coins.length; i++) {
       const cn = state.coins[i];
+      if (cn.age < 0) continue;
       const t = cn.age / cn.maxAge;
       const ease = 1 - Math.pow(1 - t, 3);
       const cx = (cn.sx + cn.tx) * 0.5 + cn.curveX;
@@ -1158,50 +1511,54 @@
       const s = 1 - t * 0.25;
 
       ctx.fillStyle = COLORS.shadow;
-      ctx.beginPath();
-      ctx.arc(x, y + 2.5, 5.5 * s, 0, Math.PI * 2);
-      ctx.fill();
-
+      cArc(ctx, x, y + 2.5, 5.5 * s);
       ctx.fillStyle = COLORS.gold;
       ctx.strokeStyle = COLORS.goldDark;
       ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(x, y, 5.5 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      cArc(ctx, x, y, 5.5 * s, true);
     }
 
-    // Soft floating particles (minimal geometric dots)
+    // Particles
     for (let i = 0; i < state.particles.length; i++) {
       const pt = state.particles[i];
       const p = pt.age / pt.maxAge;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - p);
       ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r * (1 - p * 0.4), 0, Math.PI * 2);
-      ctx.fill();
+      cArc(ctx, pt.x, pt.y, pt.r * (1 - p * 0.4));
       ctx.restore();
     }
 
-    // Floating +G texts
+    // Floating +G and -DMG numbers
     for (let i = 0; i < state.floats.length; i++) {
       const fl = state.floats[i];
       const p = fl.age / fl.maxAge;
       const ease = 1 - Math.pow(1 - p, 3);
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - Math.pow(p, 1.8));
-      ctx.translate(fl.x, fl.y + (fl.rotated ? 16 * ease : -20 * ease));
+      ctx.translate(fl.x, fl.y + (fl.rotated ? 18 * ease : -22 * ease));
       if (fl.rotated) ctx.rotate(Math.PI);
       ctx.font = "900 " + (fl.size || 13) + "px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      if (fl.outline) {
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 3.2;
+        ctx.strokeText(fl.text, 0, 0);
+      }
       ctx.fillStyle = fl.color;
       ctx.fillText(fl.text, 0, 0);
       ctx.restore();
     }
 
     ctx.restore();
+  }
+
+  function cArc(c, x, y, r, stroke) {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+    if (stroke) c.stroke();
   }
 
   global.PaperRenderer = {

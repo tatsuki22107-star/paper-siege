@@ -13,13 +13,14 @@
 
     gold: "#F2B705",
     goldDark: "#C79200",
+    goldDeep: "#9E7300",
     goldLight: "#FFE27A",
     comeback: "#F08C2E",
-    comebackLight: "#FDE2C4",
+    comebackDark: "#C25E00",
     ready: "#18A874",
 
-    shadow: "rgba(36, 41, 51, 0.10)",
-    shadowStrong: "rgba(36, 41, 51, 0.16)",
+    shadow: "rgba(36, 41, 51, 0.11)",
+    shadowStrong: "rgba(36, 41, 51, 0.18)",
     text: "#242933",
     textMuted: "#6B7280",
     white: "#FFFFFF",
@@ -28,14 +29,14 @@
       main: "#2A6AE4",
       dark: "#1D4FAF",
       tint: "#E4ECFA",
-      soft: "rgba(42, 106, 228, 0.14)",
+      soft: "rgba(42, 106, 228, 0.12)",
       glow: "rgba(42, 106, 228, 0.28)"
     },
     red: {
       main: "#E05252",
       dark: "#B83838",
       tint: "#FBE6E6",
-      soft: "rgba(224, 82, 82, 0.14)",
+      soft: "rgba(224, 82, 82, 0.12)",
       glow: "rgba(224, 82, 82, 0.28)"
     }
   };
@@ -54,8 +55,8 @@
     BONUS_RING_GOLD: 30,
 
     TAP_DURATION: 12.0,
-    COUNTDOWN_DURATION: 2.1,     // 3・2・1 (0.7s each)
-    TAP_COUNTDOWN_DURATION: 2.1, // 連打前 3・2・1 (0.7s each)
+    COUNTDOWN_DURATION: 2.1,
+    TAP_COUNTDOWN_DURATION: 2.1,
     BATTLE_DURATION: 30.0,
     DASH_DURATION: 5.0,
     WIPE_DASH_DURATION: 6.0,
@@ -66,19 +67,20 @@
     MAX_DPR: 3
   };
 
-  // 各兵種のステータスはカード・仕様書どおりの値。
-  // squadSizeは1マス配置時に湧く小隊人数（迫力と視認性を両立）
+  // 各兵種のフラット・ピクトグラムSVG＆簡潔ガイド情報
   const UNITS = [
     {
       id: "infantry",
       name: "歩兵",
+      role: "バランスよく戦う剣士",
+      preferRow: 0,
       cost: 15,
       hp: 60,
       atk: 12,
-      range: 22,
+      range: 25,
       speed: 62,
       cooldown: 0.85,
-      radius: 7.0,
+      radius: 8.5,
       squadSize: 3,
       flying: false,
       ranged: false,
@@ -89,49 +91,56 @@
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="24" rx="8" ry="3" fill="rgba(36,41,51,0.12)"/>' +
-        '<circle cx="15" cy="17" r="7.5" fill="currentColor"/>' +
-        '<circle cx="13" cy="15" r="2.2" fill="#FFFFFF" opacity="0.5"/>' +
-        '<line x1="20" y1="20" x2="27" y2="8" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<circle cx="9.5" cy="19" r="3.8" fill="#FFFFFF" stroke="currentColor" stroke-width="2"/>' +
+        // Helmeted head
+        '<path d="M6 17a7 7 0 0 1 14 0v4H6z" fill="currentColor"/>' +
+        '<rect x="7" y="15" width="12" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.85"/>' +
+        '<rect x="9" y="21" width="8" height="6" rx="2.5" fill="currentColor"/>' +
+        // Cross-guard sword
+        '<line x1="23.5" y1="22" x2="23.5" y2="5.5" stroke="#242933" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<line x1="19.5" y1="18.5" x2="27.5" y2="18.5" stroke="#242933" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="23.5" cy="24.5" r="1.8" fill="#F2B705"/>' +
         "</svg>"
     },
     {
       id: "shield",
       name: "たて",
+      role: "かたい盾・騎馬に強い",
+      preferRow: 0,
       cost: 45,
       hp: 180,
       atk: 10,
-      range: 20,
+      range: 23,
       speed: 48,
       cooldown: 1.0,
-      radius: 8.4,
+      radius: 9.8,
       squadSize: 3,
       flying: false,
       ranged: false,
       aoe: 0,
-      cavResist: 0.5, // 騎馬ダメージ半減
+      cavResist: 0.5,
       vsRanged: 1,
       castleMult: 0.85,
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="25" rx="9.5" ry="3" fill="rgba(36,41,51,0.12)"/>' +
-        '<rect x="7" y="11" width="18" height="12" rx="6" fill="currentColor"/>' +
-        '<path d="M8 12 Q16 5 24 12" fill="none" stroke="#242933" stroke-width="3.2" stroke-linecap="round"/>' +
-        '<path d="M10 12.2 Q16 7.5 22 12.2" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>' +
+        // Crest shield silhouette
+        '<path d="M16 4 L27 8 V16.5 C27 22.8 21.8 26.8 16 29 C10.2 26.8 5 22.8 5 16.5 V8 Z" fill="currentColor" stroke="#242933" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M16 7.5 L23.5 10.2 V16.3 C23.5 20.8 19.9 23.8 16 25.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>' +
+        '<path d="M16 9.5 V23.5 M10.5 14.8 H21.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>' +
         "</svg>"
     },
     {
       id: "archer",
       name: "弓兵",
+      role: "うしろから矢で攻撃",
+      preferRow: 2,
       cost: 30,
       hp: 40,
       atk: 16,
-      range: 132,
+      range: 138,
       speed: 54,
       cooldown: 1.05,
-      radius: 6.4,
+      radius: 8.0,
       squadSize: 3,
       flying: false,
       ranged: true,
@@ -142,117 +151,134 @@
       projectile: "arrow",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="24.5" rx="7.5" ry="2.8" fill="rgba(36,41,51,0.12)"/>' +
-        '<circle cx="16" cy="18" r="6.8" fill="currentColor"/>' +
-        '<circle cx="14.2" cy="16.2" r="2" fill="#FFFFFF" opacity="0.5"/>' +
-        '<path d="M9 12 Q16 4 23 12" fill="none" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<line x1="16" y1="13" x2="16" y2="5" stroke="#242933" stroke-width="1.8" stroke-linecap="round"/>' +
+        // Curved bow
+        '<path d="M11 5 C22 8 22 24 11 27" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<line x1="11" y1="6" x2="11" y2="26" stroke="#242933" stroke-width="1.3"/>' +
+        // Arrow + fletching + tip
+        '<line x1="5" y1="16" x2="25" y2="16" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M22.5 12.2 L28 16 L22.5 19.8 Z" fill="currentColor"/>' +
+        '<path d="M5 12.8 L9 16 L5 19.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
         "</svg>"
     },
     {
       id: "cavalry",
       name: "騎馬",
+      role: "高速とつげき・遠距離×1.5",
+      preferRow: 1,
       cost: 70,
       hp: 90,
       atk: 28,
-      range: 24,
+      range: 27,
       speed: 108,
       cooldown: 0.78,
-      radius: 7.8,
+      radius: 9.4,
       squadSize: 3,
       flying: false,
       ranged: false,
       aoe: 0,
       cavResist: 1,
-      vsRanged: 1.5, // 遠距離兵へ1.5倍
+      vsRanged: 1.5,
       castleMult: 0.95,
       projectile: null,
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="24.5" rx="8" ry="2.8" fill="rgba(36,41,51,0.12)"/>' +
-        '<path d="M16 5 L24 22 L16 18 L8 22 Z" fill="currentColor" stroke="#FFFFFF" stroke-width="1.2" stroke-linejoin="round"/>' +
-        '<path d="M16 7 L19.5 16 L16 14.5 Z" fill="#FFFFFF" opacity="0.45"/>' +
+        // Chess knight horse profile
+        '<path d="M9 27 L10 18 C10 12 13 7.5 19 6 L18 3.5 L21.5 6.5 C24 8 26 11 26 13.5 C26 15.2 24.4 16 22.8 15.8 L19.5 15 L17.5 19 L21 27 Z" fill="currentColor" stroke="#242933" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<circle cx="20.5" cy="11" r="1.2" fill="#FFFFFF"/>' +
+        // Lance
+        '<line x1="6" y1="21" x2="29" y2="8" stroke="#242933" stroke-width="2.2" stroke-linecap="round"/>' +
         "</svg>"
     },
     {
       id: "mage",
       name: "魔法",
+      role: "ひろい範囲に光弾",
+      preferRow: 2,
       cost: 160,
       hp: 55,
       atk: 24,
-      range: 148,
+      range: 152,
       speed: 52,
       cooldown: 1.35,
-      radius: 7.4,
+      radius: 8.8,
       squadSize: 2,
       flying: false,
       ranged: true,
-      aoe: 42,
+      aoe: 44,
       cavResist: 1,
       vsRanged: 1,
       castleMult: 1.0,
       projectile: "orb",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="24.5" rx="8" ry="2.8" fill="rgba(36,41,51,0.12)"/>' +
-        '<circle cx="16" cy="16" r="7.5" fill="currentColor"/>' +
-        '<circle cx="16" cy="16" r="3.6" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>' +
-        '<circle cx="24" cy="9" r="2.6" fill="#F2B705"/>' +
-        '<circle cx="8" cy="11" r="2" fill="#FFFFFF" stroke="currentColor" stroke-width="1.2"/>' +
+        // Pointed wizard hat
+        '<path d="M12.5 5 L20.5 20 H4.5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<ellipse cx="12.5" cy="21" rx="10" ry="3.2" fill="currentColor"/>' +
+        '<rect x="7" y="17.2" width="11" height="2.4" rx="1.2" fill="#FFFFFF" opacity="0.85"/>' +
+        // Staff with star
+        '<line x1="25" y1="27" x2="25" y2="11" stroke="#242933" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M25 3.5 L26.6 7.4 L30.8 7.8 L27.6 10.4 L28.6 14.5 L25 12.2 L21.4 14.5 L22.4 10.4 L19.2 7.8 L23.4 7.4 Z" fill="#F2B705"/>' +
         "</svg>"
     },
     {
       id: "catapult",
       name: "投石",
+      role: "超長射程の岩で範囲攻撃",
+      preferRow: 2,
       cost: 350,
       hp: 80,
       atk: 55,
-      range: 225,
+      range: 235,
       speed: 36,
       cooldown: 2.35,
-      radius: 10.5,
+      radius: 12.0,
       squadSize: 1,
       flying: false,
       ranged: true,
-      aoe: 56,
+      aoe: 60,
       cavResist: 1,
       vsRanged: 1,
       castleMult: 1.25,
       projectile: "rock",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="25" rx="11" ry="3" fill="rgba(36,41,51,0.12)"/>' +
-        '<rect x="7" y="12" width="18" height="11" rx="4" fill="currentColor"/>' +
-        '<rect x="5" y="14" width="3" height="7" rx="1.5" fill="#242933"/>' +
-        '<rect x="24" y="14" width="3" height="7" rx="1.5" fill="#242933"/>' +
-        '<line x1="16" y1="21" x2="16" y2="8" stroke="#242933" stroke-width="2.8" stroke-linecap="round"/>' +
-        '<circle cx="16" cy="7.5" r="3.2" fill="#FFFFFF" stroke="#242933" stroke-width="1.6"/>' +
+        // Frame + throwing arm + boulder
+        '<line x1="16" y1="21" x2="7.5" y2="8.5" stroke="#242933" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="7.5" cy="7.5" r="4" fill="#6B7280" stroke="#242933" stroke-width="1.4"/>' +
+        '<rect x="6" y="16" width="20" height="6" rx="2.5" fill="currentColor" stroke="#242933" stroke-width="1.2"/>' +
+        // Two wheels
+        '<circle cx="10.5" cy="23.5" r="4.5" fill="#FFFFFF" stroke="#242933" stroke-width="2.4"/>' +
+        '<circle cx="10.5" cy="23.5" r="1.4" fill="currentColor"/>' +
+        '<circle cx="21.5" cy="23.5" r="4.5" fill="#FFFFFF" stroke="#242933" stroke-width="2.4"/>' +
+        '<circle cx="21.5" cy="23.5" r="1.4" fill="currentColor"/>' +
         "</svg>"
     },
     {
       id: "dragon",
       name: "竜",
+      role: "空を飛ぶ・近接が効かない",
+      preferRow: 1,
       cost: 1000,
       hp: 450,
       atk: 85,
-      range: 145,
+      range: 150,
       speed: 66,
       cooldown: 1.35,
-      radius: 14.0,
+      radius: 16.0,
       squadSize: 1,
       flying: true,
       ranged: true,
-      aoe: 48,
+      aoe: 52,
       cavResist: 1,
       vsRanged: 1,
       castleMult: 1.35,
       projectile: "flame",
       iconSvg:
         '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<ellipse cx="16" cy="26.5" rx="8" ry="2.4" fill="rgba(36,41,51,0.12)"/>' +
-        '<path d="M16 7 L29 19 L21 17.5 L16 22 L11 17.5 L3 19 Z" fill="currentColor"/>' +
-        '<path d="M16 7 L20 16 L16 14.5 L12 16 Z" fill="#FFFFFF" opacity="0.45"/>' +
-        '<circle cx="16" cy="8.5" r="2.2" fill="#F2B705"/>' +
+        // Wings + head + tail
+        '<path d="M16 11 L29 5 L25 18 L19 16.5 L20 26 L16 29 L12 26 L13 16.5 L7 18 L3 5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M16 3 L19.5 11.5 L16 14 L12.5 11.5 Z" fill="currentColor" stroke="#242933" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<circle cx="16" cy="7.5" r="1.7" fill="#F2B705"/>' +
         "</svg>"
     }
   ];

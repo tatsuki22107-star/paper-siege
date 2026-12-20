@@ -49,6 +49,7 @@
     time: 0,
     dashActive: false,
     dashTimer: 0,
+    dashBannerAge: 0,
     winner: null,   // p1 | p2 | draw
     intermissionInfo: null,
     mineAlpha: 0,
@@ -70,6 +71,7 @@
     units: [],
     projectiles: [],
     flames: [],
+    slashes: [],
     ripples: [],
     coins: [],
     particles: [],
@@ -92,6 +94,7 @@
   function clearFx() {
     state.projectiles.length = 0;
     state.flames.length = 0;
+    state.slashes.length = 0;
     state.ripples.length = 0;
     state.coins.length = 0;
     state.particles.length = 0;
@@ -280,9 +283,11 @@
     state.timer = CONST.BATTLE_DURATION;
     state.dashActive = false;
     state.dashTimer = 0;
+    state.dashBannerAge = 0;
     state.units.length = 0;
     state.projectiles.length = 0;
     state.flames.length = 0;
+    state.slashes.length = 0;
 
     // Spawn squads from both grids
     for (const team of ["p1", "p2"]) {
@@ -512,17 +517,19 @@
     spawnCoinFly(team, fxX, fxY, 1);
 
     const floatAngle = (team === "p1" ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 1.45;
-    const floatR = mine.r * (0.95 + Math.random() * 0.2);
-    state.floats.push({
-      x: mine.x + Math.cos(floatAngle) * floatR,
-      y: mine.y + Math.sin(floatAngle) * floatR,
-      text: "+" + income + "G",
-      color: COLORS.goldDark,
-      size: 13,
-      rotated: team === "p2" && state.mode === "2p",
-      age: 0,
-      maxAge: 0.5
-    });
+    const floatR = mine.r * (0.98 + Math.random() * 0.22);
+    if (!(state.mode === "cpu" && team === "p2")) {
+      state.floats.push({
+        x: mine.x + Math.cos(floatAngle) * floatR,
+        y: mine.y + Math.sin(floatAngle) * floatR,
+        text: "+" + income + "G",
+        color: COLORS.goldDark,
+        size: 13,
+        rotated: team === "p2" && state.mode === "2p",
+        age: 0,
+        maxAge: 0.5
+      });
+    }
 
     Sound.playTap(team);
     emitUI(true);
@@ -820,7 +827,8 @@
     if (isDemo) return;
     const ep = state.players[enemyTeam];
     if (ep.castleHp <= 0) return;
-    ep.castleHp = Math.max(0, ep.castleHp - Math.round(dmg * attacker.castleMult));
+    const dealt = Math.max(1, Math.round(dmg * attacker.castleMult));
+    ep.castleHp = Math.max(0, ep.castleHp - dealt);
     ep.castleFlash = 0.065;
     ep.castleScale = 0.95;
     ep.castleScaleVel = 2.6;
@@ -829,9 +837,11 @@
 
     const L = Renderer.getLayout();
     const c = enemyTeam === "p1" ? L.p1Castle : L.p2Castle;
+    const fxX = c.x + (Math.random() - 0.5) * c.w * 0.4;
+    const fxY = c.y + (enemyTeam === "p1" ? -c.h * 0.4 : c.h * 0.4);
     state.ripples.push({
-      x: c.x + (Math.random() - 0.5) * c.w * 0.4,
-      y: c.y + (enemyTeam === "p1" ? -c.h * 0.4 : c.h * 0.4),
+      x: fxX,
+      y: fxY,
       r0: 6,
       r1: 28,
       color: enemyTeam === "p1" ? COLORS.blue.main : COLORS.red.main,
@@ -840,6 +850,17 @@
       age: 0,
       maxAge: 0.32
     });
+    state.floats.push({
+      x: fxX + (Math.random() - 0.5) * 18,
+      y: c.y + (enemyTeam === "p1" ? -c.h * 0.65 : c.h * 0.65),
+      text: "-" + dealt,
+      color: enemyTeam === "p1" ? COLORS.red.dark : COLORS.blue.dark,
+      size: 14,
+      outline: true,
+      rotated: enemyTeam === "p2" && state.mode === "2p",
+      age: 0,
+      maxAge: 0.62
+    });
     emitUI(false);
   }
 
@@ -847,6 +868,16 @@
     if (u.type === "catapult") u.armRecoil = 1.0;
 
     if (!u.ranged) {
+      // Crisp white melee slash arc toward target
+      const ang = Math.atan2(targetY - u.y, targetX - u.x);
+      state.slashes.push({
+        x: u.x + Math.cos(ang) * 9,
+        y: u.y + Math.sin(ang) * 9,
+        angle: ang,
+        r: u.type === "cavalry" ? 13 : 10,
+        age: 0,
+        maxAge: 0.16
+      });
       if (targetUnit) {
         applyDamageToUnit(u, targetUnit, u.atk, isDemo);
       } else {
@@ -1101,9 +1132,11 @@
       if (!state.dashActive) {
         state.dashActive = true;
         state.dashTimer = CONST.WIPE_DASH_DURATION;
+        state.dashBannerAge = 0;
         emitUI(true);
       } else {
         state.dashTimer -= dt;
+        state.dashBannerAge += dt;
         if (state.dashTimer <= 0) {
           finishRoundAndAdvance();
         }
@@ -1116,10 +1149,12 @@
       if (state.timer <= 0) {
         state.dashActive = true;
         state.dashTimer = CONST.DASH_DURATION;
+        state.dashBannerAge = 0;
         emitUI(true);
       }
     } else {
       state.dashTimer -= dt;
+      state.dashBannerAge += dt;
       if (state.dashTimer <= 0) {
         finishRoundAndAdvance();
       }
@@ -1211,6 +1246,10 @@
     for (let i = state.flames.length - 1; i >= 0; i--) {
       state.flames[i].age += dt;
       if (state.flames[i].age >= state.flames[i].maxAge) state.flames.splice(i, 1);
+    }
+    for (let i = state.slashes.length - 1; i >= 0; i--) {
+      state.slashes[i].age += dt;
+      if (state.slashes[i].age >= state.slashes[i].maxAge) state.slashes.splice(i, 1);
     }
     for (let i = state.ripples.length - 1; i >= 0; i--) {
       state.ripples[i].age += dt;

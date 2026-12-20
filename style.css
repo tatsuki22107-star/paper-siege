@@ -338,10 +338,59 @@ body {
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
   transform-origin: center bottom;
   animation: slide-in-up 0.24s var(--ease-out-back) both;
+}
+
+.unit-guide-bar {
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: #F5F2EB;
+  color: var(--text-main);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpu-tap-badge {
+  position: absolute;
+  left: 50%;
+  top: 29%;
+  transform: translate(-50%, -50%);
+  z-index: 21;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red-dark);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.cpu-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold-main);
+  animation: cpu-beat 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes cpu-beat {
+  from { transform: scale(0.75); opacity: 0.6; }
+  to { transform: scale(1.25); opacity: 1; }
 }
 
 .hud-top .shop-bar {
@@ -461,12 +510,14 @@ body {
 }
 
 .mine-btn {
-  flex: 1.2 1 0;
+  flex: 1.55 1 0;
   background: #FFF8E1;
   border-color: rgba(199, 146, 0, 0.28);
   color: #7A5800;
-  font-size: 12px;
-  padding: 0 10px;
+  font-size: 10.5px;
+  padding: 0 7px;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .mine-btn.unaffordable {
@@ -482,11 +533,12 @@ body {
 .mine-cost {
   font-variant-numeric: tabular-nums;
   color: var(--gold-dark);
-  font-size: 12px;
+  font-size: 10.5px;
+  font-weight: 900;
 }
 
 .ok-btn {
-  flex: 1 1 0;
+  flex: 0.85 1 0;
   background: var(--text-main);
   color: #FFFFFF;
   border-color: transparent;

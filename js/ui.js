@@ -46,6 +46,10 @@
 
     dom.shopP1 = $("shop-p1");
     dom.shopP2 = $("shop-p2");
+    dom.unitGuideP1 = $("unit-guide-p1");
+    dom.unitGuideP2 = $("unit-guide-p2");
+    dom.cpuTapBadge = $("cpu-tap-badge");
+    dom.cpuTapText = $("cpu-tap-text");
     dom.unitStripP1 = $("unit-strip-p1");
     dom.unitStripP2 = $("unit-strip-p2");
     dom.btnMineP1 = $("btn-mine-p1");
@@ -126,10 +130,22 @@
     const cs = getComputedStyle(document.documentElement);
     const safeTop = parseFloat(cs.getPropertyValue("--safe-top")) || 0;
     const safeBot = parseFloat(cs.getPropertyValue("--safe-bottom")) || 0;
-    // Fixed comfortable reserve matching single HUD row height
+    const baseTop = safeTop + 46;
+    const baseBot = safeBot + 46;
+    let topReserve = baseTop;
+    let botReserve = baseBot;
+
+    if (dom.hudP1 && dom.shopP1 && !dom.shopP1.classList.contains("hidden")) {
+      botReserve = Math.max(baseBot, Math.ceil(dom.hudP1.offsetHeight));
+    }
+    if (dom.hudP2 && dom.shopP2 && !dom.shopP2.classList.contains("hidden")) {
+      topReserve = Math.max(baseTop, Math.ceil(dom.hudP2.offsetHeight));
+    }
     Renderer.setInsets({
-      topHud: safeTop + 46,
-      botHud: safeBot + 46
+      topHud: baseTop,
+      botHud: baseBot,
+      topPlaceReserve: topReserve,
+      botPlaceReserve: botReserve
     });
   }
 
@@ -163,9 +179,17 @@
     });
 
     const mCost = getMineCost(p.mineLevel);
-    mineText.textContent = "鉱山Lv" + (p.mineLevel + 1);
-    mineCostEl.textContent = mCost + "G";
+    const nextTap = global.PaperData.getTapIncome(p.mineLevel + 1, Engine.state.round, p.castleHp);
+    mineText.textContent = "鉱山Lv" + (p.mineLevel + 1) + " (" + mCost + "G)";
+    mineCostEl.textContent = "→ 次+" + nextTap + "G";
     mineBtn.classList.toggle("unaffordable", p.gold < mCost || p.ready);
+
+    // 1-line unit guide bar at top of shop
+    const guideEl = team === "p1" ? dom.unitGuideP1 : dom.unitGuideP2;
+    const sel = global.PaperData.UNIT_MAP[p.selectedUnit];
+    if (guideEl && sel) {
+      guideEl.textContent = sel.name + "（" + sel.cost + "G）：" + sel.role + "｜HP" + sel.hp + " 攻" + sel.atk;
+    }
 
     okBtn.classList.toggle("ready", p.ready);
     okBtn.textContent = p.ready ? "じゅんびOK ✓" : "OK";
@@ -202,9 +226,17 @@
     updateShop("p1", p1, st.phase === "place");
     updateShop("p2", p2, st.phase === "place" && st.mode === "2p");
 
-    // Center phase pill
+    // Compact CPU tapping badge only during VS CPU Phase 1
+    const showCpuTap = st.mode === "cpu" && st.phase === "tap";
+    dom.cpuTapBadge.classList.toggle("hidden", !showCpuTap);
+    if (showCpuTap) {
+      dom.cpuTapText.textContent = "CPU 連打中… (+" + p2.tapIncome + "G/回)";
+    }
+
+    // Center phase pill (「とつげき！」 fades out after 1.0s so bridge stays clean)
     let showPill = false;
     let pillText = "";
+    let pillFade = 1;
     if (st.phase === "tap") {
       showPill = true;
       pillText = "R" + st.round + " · " + st.timer.toFixed(1) + "s";
@@ -213,14 +245,24 @@
       pillText = st.mode === "2p" ? "ならべて OK!" : "ならべて OK";
     } else if (st.phase === "battle") {
       showPill = true;
-      pillText = st.dashActive ? "とつげき！" : st.timer.toFixed(1) + "s";
+      if (st.dashActive) {
+        pillText = "とつげき！";
+        if (st.dashBannerAge >= 1.0) {
+          pillFade = Math.max(0, 1 - (st.dashBannerAge - 1.0) / 0.35);
+          if (pillFade <= 0.01) showPill = false;
+        }
+      } else {
+        pillText = st.timer.toFixed(1) + "s";
+      }
     }
     dom.centerPill.classList.toggle("hidden", !showPill);
+    dom.centerPill.style.opacity = String(pillFade);
     if (showPill) dom.centerPillText.textContent = pillText;
 
     const showP2Pill = showPill && st.mode === "2p";
     dom.centerPill.classList.toggle("split-bottom", showP2Pill);
     dom.centerPillP2.classList.toggle("hidden", !showP2Pill);
+    dom.centerPillP2.style.opacity = String(pillFade);
     if (showP2Pill) dom.centerPillP2Text.textContent = pillText;
 
     // 3・2・1 Countdown overlay (battle start & tap start)
