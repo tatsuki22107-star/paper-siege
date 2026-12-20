@@ -592,6 +592,25 @@ body {
   transform: translate(-50%, -50%) rotate(180deg);
 }
 
+/* Edge-parked pill during CPU place & normal battle so bridge capture flags stay 100% unobstructed */
+.center-pill.edge-corner {
+  left: 10px;
+  top: calc(var(--safe-top) + 76px);
+  transform: none;
+  font-size: 11px;
+  padding: 4px 10px;
+}
+
+.center-pill-top.edge-corner {
+  left: auto;
+  right: 10px;
+  top: auto;
+  bottom: calc(var(--safe-bottom) + 76px);
+  transform: rotate(180deg);
+  font-size: 11px;
+  padding: 4px 10px;
+}
+
 .countdown-overlay {
   position: absolute;
   inset: 0;

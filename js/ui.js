@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { CONST, UNITS, CPU_CONFIG, getMineCost } = global.PaperData;
+  const { CONST, UNITS, CPU_CONFIG, MAP_BY_ID, getMineCost } = global.PaperData;
   const Sound = global.PaperSound;
   const Renderer = global.PaperRenderer;
   const Engine = global.PaperEngine;
@@ -184,11 +184,22 @@
     mineCostEl.textContent = "→ 次+" + nextTap + "G";
     mineBtn.classList.toggle("unaffordable", p.gold < mCost || p.ready);
 
-    // 1-line unit guide bar at top of shop
+    // 1-line unit guide bar at top of shop (plus compact active synergy indicator)
     const guideEl = team === "p1" ? dom.unitGuideP1 : dom.unitGuideP2;
     const sel = global.PaperData.UNIT_MAP[p.selectedUnit];
     if (guideEl && sel) {
-      guideEl.textContent = sel.name + "（" + sel.cost + "G）：" + sel.role + "｜HP" + sel.hp + " 攻" + sel.atk;
+      const syn = Engine.state.synergies && Engine.state.synergies[team];
+      const activeTags = [];
+      if (syn && syn.counts) {
+        if (syn.counts.shieldWall > 0) activeTags.push("盾壁");
+        if (syn.counts.supportFire > 0) activeTags.push("援護");
+        if (syn.counts.cavCharge > 0) activeTags.push("騎連");
+      }
+      if (activeTags.length > 0) {
+        guideEl.textContent = sel.name + "(" + sel.cost + "G) HP" + sel.hp + " 攻" + sel.atk + "｜✦" + activeTags.join("・");
+      } else {
+        guideEl.textContent = sel.name + "（" + sel.cost + "G）：" + sel.role + "｜HP" + sel.hp + " 攻" + sel.atk;
+      }
     }
 
     okBtn.classList.toggle("ready", p.ready);
@@ -233,16 +244,24 @@
       dom.cpuTapText.textContent = "CPU 連打中… (+" + p2.tapIncome + "G/回)";
     }
 
-    // Center phase pill (「とつげき！」 fades out after 1.0s so bridge stays clean)
+    // Center phase pill (edge-parked during place/battle so bridge capture flags are never covered)
     let showPill = false;
     let pillText = "";
     let pillFade = 1;
+    let edgeCorner = false;
     if (st.phase === "tap") {
       showPill = true;
       pillText = "R" + st.round + " · " + st.timer.toFixed(1) + "s";
     } else if (st.phase === "place") {
       showPill = true;
-      pillText = st.mode === "2p" ? "ならべて OK!" : "ならべて OK";
+      const mapInfo = MAP_BY_ID[st.mapId];
+      const mapShort = mapInfo ? mapInfo.name : "";
+      if (st.mode === "cpu") {
+        edgeCorner = true;
+        pillText = mapShort;
+      } else {
+        pillText = (mapShort ? mapShort + " · " : "") + "OK!";
+      }
     } else if (st.phase === "battle") {
       showPill = true;
       if (st.dashActive) {
@@ -252,16 +271,19 @@
           if (pillFade <= 0.01) showPill = false;
         }
       } else {
+        edgeCorner = true;
         pillText = st.timer.toFixed(1) + "s";
       }
     }
     dom.centerPill.classList.toggle("hidden", !showPill);
+    dom.centerPill.classList.toggle("edge-corner", edgeCorner);
     dom.centerPill.style.opacity = String(pillFade);
     if (showPill) dom.centerPillText.textContent = pillText;
 
     const showP2Pill = showPill && st.mode === "2p";
-    dom.centerPill.classList.toggle("split-bottom", showP2Pill);
+    dom.centerPill.classList.toggle("split-bottom", showP2Pill && !edgeCorner);
     dom.centerPillP2.classList.toggle("hidden", !showP2Pill);
+    dom.centerPillP2.classList.toggle("edge-corner", edgeCorner);
     dom.centerPillP2.style.opacity = String(pillFade);
     if (showP2Pill) dom.centerPillP2Text.textContent = pillText;
 
@@ -293,7 +315,14 @@
       dom.intermissionTopNote.classList.toggle("hidden", st.mode !== "2p");
       dom.intermissionTopNote.textContent = "R" + info.finishedRound + " おわり · つぎは連打";
       dom.intermissionTitle.textContent = "R" + info.finishedRound + " おわり";
-      dom.intermissionSummary.textContent = "のこり兵力 青" + info.p1Alive + " / 赤" + info.p2Alive;
+      let bonusTxt = "";
+      if (info.flagBonusP1 > 0 || info.flagBonusP2 > 0) {
+        const parts = [];
+        if (info.flagBonusP1 > 0) parts.push("青+" + info.flagBonusP1 + "G");
+        if (info.flagBonusP2 > 0) parts.push("赤+" + info.flagBonusP2 + "G");
+        bonusTxt = " · 橋 " + parts.join("/");
+      }
+      dom.intermissionSummary.textContent = "のこり兵力 青" + info.p1Alive + " / 赤" + info.p2Alive + bonusTxt;
       dom.intermissionNext.textContent = "つぎは R" + info.nextRound + " の 連打タイム！";
     }
 

@@ -54,6 +54,11 @@
     ROUND_INCOME_STEP: 0.2,
     BONUS_RING_GOLD: 30,
 
+    FLAG_CAPTURE_TIME: 1.8, // seconds to push neutral -> full capture
+    FLAG_CAPTURE_RADIUS: 48,
+    FLAG_BONUS_CENTER: 40,
+    FLAG_BONUS_SIDE: 25,
+
     TAP_DURATION: 12.0,
     COUNTDOWN_DURATION: 2.1,
     TAP_COUNTDOWN_DURATION: 2.1,
@@ -318,12 +323,71 @@
     }
   };
 
+  const MAPS = [
+    {
+      id: "three",
+      name: "3本橋",
+      desc: "中央に旗 (+40G)",
+      bridges: [
+        { id: "left",   xRatio: 0.20, width: 48, flagBonus: 0 },
+        { id: "center", xRatio: 0.50, width: 54, flagBonus: CONST.FLAG_BONUS_CENTER },
+        { id: "right",  xRatio: 0.80, width: 48, flagBonus: 0 }
+      ]
+    },
+    {
+      id: "single",
+      name: "中央1本橋",
+      desc: "範囲攻撃が熱い (+40G)",
+      bridges: [
+        { id: "center", xRatio: 0.50, width: 88, flagBonus: CONST.FLAG_BONUS_CENTER }
+      ]
+    },
+    {
+      id: "twin",
+      name: "左右2本橋",
+      desc: "両端に旗 (+25G×2)",
+      bridges: [
+        { id: "left",  xRatio: 0.24, width: 58, flagBonus: CONST.FLAG_BONUS_SIDE },
+        { id: "right", xRatio: 0.76, width: 58, flagBonus: CONST.FLAG_BONUS_SIDE }
+      ]
+    }
+  ];
+
+  const MAP_BY_ID = {};
+  MAPS.forEach(function (m) {
+    MAP_BY_ID[m.id] = m;
+  });
+
+  const SYNERGIES = {
+    shieldWall: {
+      id: "shieldWall",
+      label: "盾の壁",
+      shortDesc: "被ダメ-12%",
+      damageTakenMult: 0.88
+    },
+    supportFire: {
+      id: "supportFire",
+      label: "援護射撃",
+      shortDesc: "射程+26",
+      rangeBonus: 26
+    },
+    cavCharge: {
+      id: "cavCharge",
+      label: "騎馬連携",
+      shortDesc: "攻撃速+15%",
+      cooldownMult: 0.85
+    }
+  };
+
   global.PaperData = {
     COLORS,
     CONST,
     UNITS,
     UNIT_MAP,
     CPU_CONFIG,
+    MAPS,
+    MAP_BY_ID,
+    SYNERGIES,
     getMineCost: function (mineLevel) {
       return Math.round(CONST.MINE_BASE_COST * Math.pow(CONST.MINE_COST_MULT, Math.max(0, mineLevel)));
     },

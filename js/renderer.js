@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { COLORS, CONST, UNIT_MAP } = global.PaperData;
+  const { COLORS, CONST, UNIT_MAP, MAPS, MAP_BY_ID } = global.PaperData;
 
   let canvas = null;
   let ctx = null;
@@ -269,23 +269,7 @@
     c.lineWidth = 20;
     c.stroke();
 
-    // Minimal matte bridges
-    const bridgeXs = [W * 0.22, W * 0.5, W * 0.78];
-    const bw = Math.min(44, W * 0.12);
-    const bh = 36;
-    for (let i = 0; i < bridgeXs.length; i++) {
-      const bx = bridgeXs[i];
-      const by = riverY + (i === 0 ? -3.5 : i === 2 ? 3.5 : 0);
-      c.fillStyle = COLORS.shadow;
-      roundRectPath(c, bx - bw * 0.5, by - bh * 0.5 + 3, bw, bh, 8);
-      c.fill();
-      c.fillStyle = COLORS.bridge;
-      c.strokeStyle = COLORS.bridgeEdge;
-      c.lineWidth = 1.5;
-      roundRectPath(c, bx - bw * 0.5, by - bh * 0.5, bw, bh, 8);
-      c.fill();
-      c.stroke();
-    }
+    // Bridges are rendered dynamically in drawBridges() so random maps switch cleanly
 
     // Minimal decorative matte trees
     const deco = [
@@ -305,6 +289,298 @@
       c.arc(tx, ty, tr, 0, Math.PI * 2);
       c.fill();
     }
+  }
+
+  function getRiverYAt(L, xRatio) {
+    return L.riverY + Math.sin((xRatio - 0.5) * Math.PI * 1.15) * 4.5;
+  }
+
+  function getMapDef(mapId) {
+    return MAP_BY_ID[mapId] || MAPS[0];
+  }
+
+  function drawBridges(c, L, state) {
+    const map = getMapDef(state.mapId);
+    const bh = 38;
+    for (let i = 0; i < map.bridges.length; i++) {
+      const b = map.bridges[i];
+      const bx = L.width * b.xRatio;
+      const by = getRiverYAt(L, b.xRatio);
+      const bw = b.width;
+
+      // Soft ground shadow
+      c.fillStyle = COLORS.shadow;
+      roundRectPath(c, bx - bw * 0.5, by - bh * 0.5 + 3.5, bw, bh, 9);
+      c.fill();
+
+      // Matte deck
+      c.fillStyle = COLORS.bridge;
+      c.strokeStyle = COLORS.bridgeEdge;
+      c.lineWidth = 1.6;
+      roundRectPath(c, bx - bw * 0.5, by - bh * 0.5, bw, bh, 9);
+      c.fill();
+      c.stroke();
+
+      // Subtle side rails so wide single-bridge reads cleanly as a bridge
+      c.fillStyle = "#D8CEB8";
+      roundRectPath(c, bx - bw * 0.5 + 2, by - bh * 0.5 + 4, 3.5, bh - 8, 2);
+      c.fill();
+      roundRectPath(c, bx + bw * 0.5 - 5.5, by - bh * 0.5 + 4, 3.5, bh - 8, 2);
+      c.fill();
+    }
+  }
+
+  function drawBridgeFlags(c, L, state) {
+    if (!state.bridgeFlags || state.bridgeFlags.length === 0) return;
+    if (state.phase === "title" || state.phase === "tap" || state.phase === "tap_countdown") return;
+    // Keep center bridge visually clean while the "ならべて OK" pill sits over it in single/three maps
+    const isPlace = state.phase === "place" || state.phase === "countdown";
+
+    for (let i = 0; i < state.bridgeFlags.length; i++) {
+      const fl = state.bridgeFlags[i];
+      const bx = L.width * fl.xRatio;
+      const by = getRiverYAt(L, fl.xRatio);
+      // Center the flag puck right on the bridge (shift slightly only in 2P place where split pills occupy center)
+      const isCenter2pPlace = isPlace && state.mode === "2p" && Math.abs(fl.xRatio - 0.5) < 0.08;
+      const fx = isCenter2pPlace ? (bx + fl.width * 0.5 + 22) : bx;
+      const fy = isCenter2pPlace ? by : (by - 2);
+
+      const prog = Math.max(-1, Math.min(1, fl.progress || 0));
+      const absP = Math.abs(prog);
+      const isBlue = prog > 0.05;
+      const ringCol = fl.owner === "p1" ? COLORS.blue.main
+        : fl.owner === "p2" ? COLORS.red.main
+        : isBlue ? COLORS.blue.main : COLORS.red.main;
+
+      c.save();
+      c.translate(fx, fy);
+
+      // Base capture zone aura during battle
+      if (state.phase === "battle") {
+        c.fillStyle = fl.owner === "p1" ? "rgba(42, 106, 228, 0.12)"
+          : fl.owner === "p2" ? "rgba(224, 82, 82, 0.12)"
+          : "rgba(242, 183, 5, 0.08)";
+        c.beginPath();
+        c.arc(0, 0, Math.min(38, fl.width * 0.62), 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // White puck base
+      c.fillStyle = COLORS.shadow;
+      c.beginPath();
+      c.arc(0, 1.5, 11.5, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = "#FFFFFF";
+      c.beginPath();
+      c.arc(0, 0, 11.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Ring progress gauge
+      c.strokeStyle = "rgba(36, 41, 51, 0.12)";
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.arc(0, 0, 9.2, 0, Math.PI * 2);
+      c.stroke();
+
+      if (absP > 0.02) {
+        c.strokeStyle = ringCol;
+        c.lineWidth = 2.8;
+        c.lineCap = "round";
+        c.beginPath();
+        c.arc(0, 0, 9.2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * absP);
+        c.stroke();
+      }
+
+      // Mini pennant flag icon
+      c.strokeStyle = COLORS.text;
+      c.lineWidth = 1.6;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(-2.5, 5);
+      c.lineTo(-2.5, -4.8);
+      c.stroke();
+
+      const wave = fl.owner ? Math.sin(state.time * 6) * 0.9 : 0;
+      c.fillStyle = fl.owner === "p1" ? COLORS.blue.main
+        : fl.owner === "p2" ? COLORS.red.main
+        : COLORS.gold;
+      c.beginPath();
+      c.moveTo(-2, -4.5);
+      c.lineTo(5.5, -2.2 + wave);
+      c.lineTo(-2, 0.5);
+      c.closePath();
+      c.fill();
+
+      // Tiny bonus tag cleanly inside bridge area during place phase
+      if (isPlace) {
+        c.font = "800 8.5px system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "top";
+        c.fillStyle = COLORS.goldDark;
+        c.fillText("+" + fl.flagBonus + "G", 0, 10.5);
+      }
+
+      c.restore();
+    }
+  }
+
+  function drawRouteLines(c, L, state, team, playerState, isHiddenOpponent) {
+    if (isHiddenOpponent || state.gridAlpha <= 0.05) return;
+    const map = getMapDef(state.mapId);
+    const bridges = map.bridges.map(function (b) {
+      return { x: L.width * b.xRatio, y: getRiverYAt(L, b.xRatio), w: b.width };
+    });
+    const enemyCastle = team === "p1" ? L.p2Castle : L.p1Castle;
+    const castleEdgeY = enemyCastle.y + (team === "p1" ? enemyCastle.h * 0.45 : -enemyCastle.h * 0.45);
+    const strokeCol = team === "p1" ? "rgba(42, 106, 228, 0.30)" : "rgba(224, 82, 82, 0.30)";
+    const dragonCol = team === "p1" ? "rgba(42, 106, 228, 0.44)" : "rgba(224, 82, 82, 0.44)";
+
+    let drawnAny = false;
+    c.save();
+    c.globalAlpha = state.gridAlpha;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      for (let col = 0; col < CONST.GRID_COLS; col++) {
+        const slot = playerState.grid[r] && playerState.grid[r][col];
+        if (!slot) continue;
+        drawnAny = true;
+        const cell = getCellCenter(team, r, col);
+        const isDragon = slot.type === "dragon";
+        drawSingleRoute(c, cell.x, cell.y, enemyCastle.x, castleEdgeY, bridges, isDragon, isDragon ? dragonCol : strokeCol);
+      }
+    }
+
+    // If nothing placed yet, preview route for selected unit from recommended row center
+    if (!drawnAny && !playerState.ready) {
+      const sel = UNIT_MAP[playerState.selectedUnit];
+      if (sel) {
+        const pr = sel.preferRow != null ? sel.preferRow : 0;
+        const cell = getCellCenter(team, pr, 2);
+        const isDragon = sel.id === "dragon";
+        drawSingleRoute(c, cell.x, cell.y, enemyCastle.x, castleEdgeY, bridges, isDragon, isDragon ? dragonCol : strokeCol);
+      }
+    }
+
+    c.restore();
+  }
+
+  function drawSingleRoute(c, sx, sy, tx, ty, bridges, isFlying, color) {
+    c.strokeStyle = color;
+    c.lineWidth = isFlying ? 2.0 : 1.5;
+    c.setLineDash(isFlying ? [6, 5] : [3.5, 5]);
+    c.beginPath();
+    if (isFlying) {
+      c.moveTo(sx, sy);
+      c.quadraticCurveTo((sx + tx) * 0.5 + (sx < tx ? -18 : 18), (sy + ty) * 0.5, tx, ty);
+    } else {
+      let best = bridges[0];
+      let bestD = Infinity;
+      for (let i = 0; i < bridges.length; i++) {
+        const d = Math.abs(sx - bridges[i].x);
+        if (d < bestD) {
+          bestD = d;
+          best = bridges[i];
+        }
+      }
+      c.moveTo(sx, sy);
+      c.lineTo(best.x, best.y);
+      c.lineTo(tx, ty);
+    }
+    c.stroke();
+    c.setLineDash([]);
+  }
+
+  function drawSynergyLinks(c, team, synData, alpha, time) {
+    if (!synData || !synData.links || synData.links.length === 0 || alpha <= 0.05) return;
+    const pal = team === "p1" ? COLORS.blue : COLORS.red;
+    const pulse = 0.72 + Math.sin(time * 4.5) * 0.28;
+
+    c.save();
+    c.globalAlpha = alpha * pulse;
+    c.lineCap = "round";
+
+    for (let i = 0; i < synData.links.length; i++) {
+      const lk = synData.links[i];
+      const a = getCellCenter(team, lk.r1, lk.c1);
+      const b = getCellCenter(team, lk.r2, lk.c2);
+      const mx = (a.x + b.x) * 0.5;
+      const my = (a.y + b.y) * 0.5;
+
+      if (lk.kind === "shieldWall") {
+        // Solid crisp glow line + small shield diamond
+        c.strokeStyle = "#FFFFFF";
+        c.lineWidth = 4.6;
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.stroke();
+
+        c.strokeStyle = pal.main;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.stroke();
+
+        c.fillStyle = pal.main;
+        c.strokeStyle = "#FFFFFF";
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(mx, my - 5.2);
+        c.lineTo(mx + 4.4, my);
+        c.lineTo(mx, my + 5.2);
+        c.lineTo(mx - 4.4, my);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      } else if (lk.kind === "cavCharge") {
+        // Warm gold speed link between adjacent cavalry
+        c.strokeStyle = "#FFFFFF";
+        c.lineWidth = 4.4;
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.stroke();
+
+        c.strokeStyle = COLORS.goldDark;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.stroke();
+
+        c.fillStyle = COLORS.gold;
+        c.strokeStyle = "#FFFFFF";
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.arc(mx, my, 4.2, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      } else if (lk.kind === "supportFire") {
+        // Clean vertical dashed tether from ranged backline to melee frontline
+        c.strokeStyle = pal.main;
+        c.lineWidth = 2.0;
+        c.setLineDash([3, 3.5]);
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        c.stroke();
+        c.setLineDash([]);
+
+        c.fillStyle = "#FFFFFF";
+        c.strokeStyle = pal.main;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(mx, my, 3.6, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+    }
+
+    c.restore();
   }
 
   // ===== Flat Pictogram Castle (crenellated wall + twin triangular-roof towers + arch gate + waving flag) =====
@@ -1363,6 +1639,9 @@
 
     ctx.drawImage(bgCanvas, 0, 0, L.width, L.height);
 
+    // Dynamic bridges (supports random 3-bridge / single / twin maps)
+    drawBridges(ctx, L, state);
+
     // Castles (with crenellations, towers, waving flag, cracks)
     drawCastle(
       ctx,
@@ -1396,9 +1675,24 @@
       const maskP2 = state.mode === "cpu" ? hideP2 : (state.players.p2.ready && hideP2);
       const maskP1 = state.mode === "cpu" ? false : (state.players.p1.ready && hideP1);
 
+      // Subtle dashed march routes beneath grid units (only for visible side)
+      if (state.phase === "place") {
+        drawRouteLines(ctx, L, state, "p2", state.players.p2, maskP2);
+        drawRouteLines(ctx, L, state, "p1", state.players.p1, maskP1);
+      }
+
       drawPlacementGrid(ctx, "p2", state.players.p2, state.gridAlpha, state.time, maskP2);
       drawPlacementGrid(ctx, "p1", state.players.p1, state.gridAlpha, state.time, maskP1);
+
+      // Thin glowing synergy connector lines over visible grids
+      if (state.synergies) {
+        if (!maskP2) drawSynergyLinks(ctx, "p2", state.synergies.p2, state.gridAlpha, state.time);
+        if (!maskP1) drawSynergyLinks(ctx, "p1", state.synergies.p1, state.gridAlpha, state.time);
+      }
     }
+
+    // Bridge capture flags (rendered above river/bridges, below battle units)
+    drawBridgeFlags(ctx, L, state);
 
     // Phase 1 Gold Mines (VS CPU hides huge top CPU button to focus eyes on bottom)
     if (state.mineAlpha > 0.01 && (state.phase === "tap" || state.phase === "tap_countdown")) {
@@ -1431,6 +1725,17 @@
     groundUnits.sort(function (a, b) { return a.y - b.y; });
     for (let i = 0; i < groundUnits.length; i++) {
       const u = groundUnits[i];
+      // Subtle synergy indicator ring under buffed battle units
+      if (u.synergies && (u.synergies.shieldWall || u.synergies.supportFire || u.synergies.cavCharge)) {
+        ctx.save();
+        ctx.strokeStyle = u.synergies.cavCharge ? "rgba(242, 183, 5, 0.55)"
+          : u.team === "p1" ? "rgba(42, 106, 228, 0.42)" : "rgba(224, 82, 82, 0.42)";
+        ctx.lineWidth = u.synergies.shieldWall ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.ellipse(u.x, u.y + 4, u.radius + 3.5, u.radius * 0.52 + 2.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawUnitShape(ctx, {
         type: u.type,
         team: u.team,

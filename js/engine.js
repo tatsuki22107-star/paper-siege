@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  const { COLORS, CONST, UNITS, UNIT_MAP, CPU_CONFIG, getMineCost, getRoundMult, getTapIncome } = global.PaperData;
+  const { COLORS, CONST, UNITS, UNIT_MAP, CPU_CONFIG, MAPS, MAP_BY_ID, SYNERGIES, getMineCost, getRoundMult, getTapIncome } = global.PaperData;
   const Sound = global.PaperSound;
   const Renderer = global.PaperRenderer;
 
@@ -44,6 +44,7 @@
     phase: "title", // title | tap_countdown | tap | place | countdown | battle | intermission | result
     mode: "2p",     // 2p | cpu
     difficulty: "normal",
+    mapId: "three",
     round: 1,
     timer: 0,
     time: 0,
@@ -52,6 +53,11 @@
     dashBannerAge: 0,
     winner: null,   // p1 | p2 | draw
     intermissionInfo: null,
+    bridgeFlags: [],
+    synergies: {
+      p1: { links: [], cellMap: {}, counts: { shieldWall: 0, supportFire: 0, cavCharge: 0 } },
+      p2: { links: [], cellMap: {}, counts: { shieldWall: 0, supportFire: 0, cavCharge: 0 } }
+    },
     mineAlpha: 0,
     gridAlpha: 0,
     shake: 0,
@@ -84,6 +90,140 @@
     return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
   }
 
+  function getMapDef() {
+    return MAP_BY_ID[state.mapId] || MAPS[0];
+  }
+
+  function getRiverYAt(L, xRatio) {
+    // Gentle sine approximation matching the bezier river curve
+    return L.riverY + Math.sin((xRatio - 0.5) * Math.PI * 1.15) * 4.5;
+  }
+
+  function getBridgesWorld() {
+    const L = Renderer.getLayout();
+    const map = getMapDef();
+    return map.bridges.map(function (b) {
+      return {
+        id: b.id,
+        xRatio: b.xRatio,
+        x: L.width * b.xRatio,
+        y: getRiverYAt(L, b.xRatio),
+        w: b.width,
+        flagBonus: b.flagBonus || 0
+      };
+    });
+  }
+
+  function pickClosestBridge(x, bridges) {
+    let best = bridges[0];
+    let bestD = Infinity;
+    for (let i = 0; i < bridges.length; i++) {
+      const d = Math.abs(x - bridges[i].x);
+      if (d < bestD) {
+        bestD = d;
+        best = bridges[i];
+      }
+    }
+    return best;
+  }
+
+  function resetBridgeFlags() {
+    const map = getMapDef();
+    state.bridgeFlags = map.bridges
+      .filter(function (b) { return (b.flagBonus || 0) > 0; })
+      .map(function (b) {
+        return {
+          id: b.id,
+          xRatio: b.xRatio,
+          width: b.width,
+          flagBonus: b.flagBonus,
+          progress: 0, // -1 (p2 red) .. 0 (neutral) .. +1 (p1 blue)
+          owner: null
+        };
+      });
+  }
+
+  function pickRandomMapId() {
+    return MAPS[Math.floor(Math.random() * MAPS.length)].id;
+  }
+
+  function setMap(mapId) {
+    if (MAP_BY_ID[mapId]) {
+      state.mapId = mapId;
+      resetBridgeFlags();
+      emitUI(true);
+    }
+  }
+
+  function computeGridSynergies(grid) {
+    const links = [];
+    const cellMap = {};
+    const counts = { shieldWall: 0, supportFire: 0, cavCharge: 0 };
+
+    function ensureCell(r, c) {
+      const key = r + ":" + c;
+      if (!cellMap[key]) cellMap[key] = { shieldWall: false, supportFire: false, cavCharge: false };
+      return cellMap[key];
+    }
+
+    // 1. 盾の壁: adjacent shields in the same row -> damage taken -20%
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      for (let c = 0; c < CONST.GRID_COLS - 1; c++) {
+        const a = grid[r][c];
+        const b = grid[r][c + 1];
+        if (a && b && a.type === "shield" && b.type === "shield") {
+          ensureCell(r, c).shieldWall = true;
+          ensureCell(r, c + 1).shieldWall = true;
+          links.push({ kind: "shieldWall", r1: r, c1: c, r2: r, c2: c + 1 });
+        }
+      }
+    }
+
+    // 2. 騎馬連携: adjacent cavalry in the same row -> attack interval -15%
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      for (let c = 0; c < CONST.GRID_COLS - 1; c++) {
+        const a = grid[r][c];
+        const b = grid[r][c + 1];
+        if (a && b && a.type === "cavalry" && b.type === "cavalry") {
+          ensureCell(r, c).cavCharge = true;
+          ensureCell(r, c + 1).cavCharge = true;
+          links.push({ kind: "cavCharge", r1: r, c1: c, r2: r, c2: c + 1 });
+        }
+      }
+    }
+
+    // 3. 援護射撃: archer/mage behind any melee unit in the same column -> range +26
+    for (let r = 1; r < CONST.GRID_ROWS; r++) {
+      for (let c = 0; c < CONST.GRID_COLS; c++) {
+        const back = grid[r][c];
+        if (!back || (back.type !== "archer" && back.type !== "mage")) continue;
+        for (let fr = r - 1; fr >= 0; fr--) {
+          const front = grid[fr][c];
+          if (front && (front.type === "infantry" || front.type === "shield" || front.type === "cavalry")) {
+            ensureCell(r, c).supportFire = true;
+            links.push({ kind: "supportFire", r1: r, c1: c, r2: fr, c2: c });
+            break;
+          }
+        }
+      }
+    }
+
+    const keys = Object.keys(cellMap);
+    for (let i = 0; i < keys.length; i++) {
+      const f = cellMap[keys[i]];
+      if (f.shieldWall) counts.shieldWall += 1;
+      if (f.supportFire) counts.supportFire += 1;
+      if (f.cavCharge) counts.cavCharge += 1;
+    }
+
+    return { links, cellMap, counts };
+  }
+
+  function refreshSynergies() {
+    state.synergies.p1 = computeGridSynergies(state.players.p1.grid);
+    state.synergies.p2 = computeGridSynergies(state.players.p2.grid);
+  }
+
   function refreshTapIncomes() {
     for (const key of ["p1", "p2"]) {
       const p = state.players[key];
@@ -104,6 +244,8 @@
   function initDemoBattle() {
     state.units.length = 0;
     clearFx();
+    state.mapId = pickRandomMapId();
+    resetBridgeFlags();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
     state.players.p1.castleHp = CONST.CASTLE_MAX_HP;
@@ -127,7 +269,11 @@
     if (L) state.shake = 0;
   }
 
-  function createUnitEntity(team, def, x, y, originRow, originCol, savedHp) {
+  function createUnitEntity(team, def, x, y, originRow, originCol, savedHp, synFlags) {
+    const sf = synFlags || { shieldWall: false, supportFire: false, cavCharge: false };
+    const range = def.range + (sf.supportFire ? SYNERGIES.supportFire.rangeBonus : 0);
+    const cooldown = def.cooldown * (sf.cavCharge ? SYNERGIES.cavCharge.cooldownMult : 1);
+    const damageTakenMult = sf.shieldWall ? SYNERGIES.shieldWall.damageTakenMult : 1;
     return {
       uid: nextUnitUid++,
       team,
@@ -139,10 +285,10 @@
       hp: savedHp != null ? Math.max(1, Math.min(def.hp, savedHp)) : def.hp,
       maxHp: def.hp,
       atk: def.atk,
-      range: def.range,
+      range,
       speed: def.speed,
-      cooldown: def.cooldown,
-      cdLeft: Math.random() * def.cooldown * 0.45,
+      cooldown,
+      cdLeft: Math.random() * cooldown * 0.45,
       radius: def.radius,
       flying: def.flying,
       ranged: def.ranged,
@@ -150,6 +296,8 @@
       cavResist: def.cavResist,
       vsRanged: def.vsRanged,
       castleMult: def.castleMult,
+      damageTakenMult,
+      synergies: sf,
       projectile: def.projectile,
       walkPhase: Math.random() * Math.PI * 2,
       spawnScale: 0.2,
@@ -189,8 +337,9 @@
     }
   }
 
-  function startMatch(mode) {
+  function startMatch(mode, forcedMapId) {
     state.mode = mode === "cpu" ? "cpu" : "2p";
+    state.mapId = forcedMapId && MAP_BY_ID[forcedMapId] ? forcedMapId : pickRandomMapId();
     state.round = 1;
     state.winner = null;
     state.intermissionInfo = null;
@@ -198,6 +347,8 @@
     clearFx();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
+    resetBridgeFlags();
+    refreshSynergies();
     state.shake = 0;
     state.mineAlpha = 0;
     state.gridAlpha = 0;
@@ -263,9 +414,11 @@
     state.players.p2.ready = false;
     state.cpuPlacedThisRound = false;
     refreshTapIncomes();
+    refreshSynergies();
     if (state.mode === "cpu") {
       // CPU builds quietly during Phase 2 so it never slows down the player
       runCpuPlacement();
+      refreshSynergies();
       state.players.p2.ready = true;
     }
     emitUI(true);
@@ -288,23 +441,26 @@
     state.projectiles.length = 0;
     state.flames.length = 0;
     state.slashes.length = 0;
+    refreshSynergies();
 
     // Spawn squads from both grids
     for (const team of ["p1", "p2"]) {
       const p = state.players[team];
+      const synMap = state.synergies[team].cellMap;
       for (let r = 0; r < CONST.GRID_ROWS; r++) {
         for (let c = 0; c < CONST.GRID_COLS; c++) {
           const slot = p.grid[r][c];
           if (!slot) continue;
           const def = UNIT_MAP[slot.type];
           if (!def) continue;
+          const synFlags = synMap[r + ":" + c] || null;
           const cell = Renderer.getCellCenter(team, r, c);
           if (slot.survivor && slot.savedUnits && slot.savedUnits.length > 0) {
             for (let i = 0; i < slot.savedUnits.length; i++) {
               const sv = slot.savedUnits[i];
               const ox = (i - (slot.savedUnits.length - 1) * 0.5) * 14;
               const oy = ((i % 2) - 0.5) * 8;
-              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, sv.hp));
+              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, sv.hp, synFlags));
             }
           } else {
             const count = def.squadSize;
@@ -321,7 +477,7 @@
                 ox = i % 2 === 0 ? -9 : 9;
                 oy = i < 2 ? -6 : 6;
               }
-              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, null));
+              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, null, synFlags));
             }
           }
         }
@@ -392,14 +548,32 @@
       return;
     }
 
+    // Award bridge flag capture bonus gold before intermission
+    let flagBonusP1 = 0;
+    let flagBonusP2 = 0;
+    for (let i = 0; i < state.bridgeFlags.length; i++) {
+      const fl = state.bridgeFlags[i];
+      if (fl.owner === "p1") {
+        flagBonusP1 += fl.flagBonus;
+        state.players.p1.gold += fl.flagBonus;
+      } else if (fl.owner === "p2") {
+        flagBonusP2 += fl.flagBonus;
+        state.players.p2.gold += fl.flagBonus;
+      }
+    }
+    refreshSynergies();
+
     state.intermissionInfo = {
       finishedRound: state.round,
       nextRound: state.round + 1,
       p1Alive: aliveCounts.p1,
       p2Alive: aliveCounts.p2,
       p1Hp: Math.max(0, Math.round(state.players.p1.castleHp)),
-      p2Hp: Math.max(0, Math.round(state.players.p2.castleHp))
+      p2Hp: Math.max(0, Math.round(state.players.p2.castleHp)),
+      flagBonusP1,
+      flagBonusP2
     };
+    resetBridgeFlags();
     state.phase = "intermission";
     state.dashActive = false;
     state.dashTimer = 0;
@@ -438,7 +612,7 @@
 
   function findFirstEmptyCell(grid, preferBack) {
     const rows = preferBack ? [2, 1, 0] : [0, 1, 2];
-    const cols = [2, 1, 3, 0, 4];
+    const cols = state.mapId === "twin" ? [1, 3, 0, 4, 2] : [2, 1, 3, 0, 4];
     for (const r of rows) {
       for (const c of cols) {
         if (!grid[r][c]) return { row: r, col: c };
@@ -621,6 +795,7 @@
       p.gold += refund;
       p.grid[row][col] = null;
       p.goldPop = 1;
+      refreshSynergies();
       state.ripples.push({
         x: cell.x,
         y: cell.y,
@@ -660,6 +835,7 @@
       hpRatio: 1,
       savedUnits: null
     };
+    refreshSynergies();
     state.ripples.push({
       x: cell.x,
       y: cell.y,
@@ -824,6 +1000,9 @@
     }
     if (attacker.type === "cavalry" && target.type === "shield") {
       dmg *= target.cavResist;
+    }
+    if (target.damageTakenMult && target.damageTakenMult !== 1) {
+      dmg *= target.damageTakenMult;
     }
     target.hp -= dmg;
     target.flash = 0.06; // 60ms soft white flash
@@ -995,8 +1174,72 @@
     });
   }
 
+  function updateBridgeFlags(dt, isDemo) {
+    if (isDemo || state.bridgeFlags.length === 0) return;
+    const L = Renderer.getLayout();
+    const rad = CONST.FLAG_CAPTURE_RADIUS;
+    const r2 = rad * rad;
+    const rate = dt / CONST.FLAG_CAPTURE_TIME;
+
+    for (let i = 0; i < state.bridgeFlags.length; i++) {
+      const fl = state.bridgeFlags[i];
+      const fx = L.width * fl.xRatio;
+      const fy = getRiverYAt(L, fl.xRatio);
+      let p1Count = 0;
+      let p2Count = 0;
+      for (let j = 0; j < state.units.length; j++) {
+        const u = state.units[j];
+        if (u.hp <= 0) continue;
+        const dx = u.x - fx;
+        const dy = u.y - fy;
+        if (dx * dx + dy * dy <= r2) {
+          if (u.team === "p1") p1Count += 1;
+          else p2Count += 1;
+        }
+      }
+      const prevOwner = fl.owner;
+      if (p1Count > p2Count) {
+        const factor = Math.min(2.0, 1 + (p1Count - p2Count - 1) * 0.25);
+        fl.progress = Math.min(1, fl.progress + rate * factor);
+      } else if (p2Count > p1Count) {
+        const factor = Math.min(2.0, 1 + (p2Count - p1Count - 1) * 0.25);
+        fl.progress = Math.max(-1, fl.progress - rate * factor);
+      }
+      if (fl.progress >= 0.999) fl.owner = "p1";
+      else if (fl.progress <= -0.999) fl.owner = "p2";
+      else if (Math.abs(fl.progress) < 0.15) fl.owner = null;
+
+      if (fl.owner && fl.owner !== prevOwner) {
+        state.ripples.push({
+          x: fx,
+          y: fy,
+          r0: 10,
+          r1: 42,
+          color: fl.owner === "p1" ? COLORS.blue.main : COLORS.red.main,
+          lineWidth: 3.5,
+          alpha: 0.72,
+          age: 0,
+          maxAge: 0.48
+        });
+        state.floats.push({
+          x: fx,
+          y: fy + (fl.owner === "p1" ? 18 : -18),
+          text: (fl.owner === "p1" ? "青 +" : "赤 +") + fl.flagBonus + "G",
+          color: fl.owner === "p1" ? COLORS.blue.dark : COLORS.red.dark,
+          size: 12,
+          outline: true,
+          rotated: fl.owner === "p2" && state.mode === "2p",
+          age: 0,
+          maxAge: 0.85
+        });
+        Sound.playOk(false);
+      }
+    }
+  }
+
   function updateBattle(dt, isDemo) {
     const L = Renderer.getLayout();
+    const bridges = getBridgesWorld();
 
     // Update units
     for (let i = 0; i < state.units.length; i++) {
@@ -1062,6 +1305,21 @@
           tx = bestTarget.x;
           ty = bestTarget.y;
         }
+        // Ground units smoothly route across the closest bridge (dragons fly straight over the river)
+        if (!u.flying) {
+          const uSide = u.y >= L.riverY ? 1 : -1;
+          const tSide = ty >= L.riverY ? 1 : -1;
+          if (uSide !== tSide) {
+            const br = pickClosestBridge(u.x, bridges);
+            const passHalf = br.w * 0.42;
+            if (Math.abs(u.x - br.x) > passHalf || Math.abs(u.y - br.y) > 36) {
+              const laneSpread = (((u.uid % 5) - 2) / 2) * (br.w * 0.24);
+              tx = br.x + laneSpread;
+              // Aim slightly past the bridge centerline so units smoothly flow through without hesitating
+              ty = br.y - uSide * 10;
+            }
+          }
+        }
         const dx = tx - u.x;
         const dy = ty - u.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -1076,6 +1334,25 @@
         }
       }
 
+      // Clamp ground units out of open water (only bridges allow crossing)
+      if (!u.flying) {
+        const riverTop = L.riverY - 12;
+        const riverBot = L.riverY + 12;
+        if (u.y > riverTop && u.y < riverBot) {
+          let onBridge = false;
+          for (let k = 0; k < bridges.length; k++) {
+            const br = bridges[k];
+            if (Math.abs(u.x - br.x) <= br.w * 0.56) {
+              onBridge = true;
+              break;
+            }
+          }
+          if (!onBridge) {
+            u.y = u.y >= L.riverY ? riverBot : riverTop;
+          }
+        }
+      }
+
       // Clamp horizontally inside canvas margin
       const minX = 16 + u.radius;
       const maxX = L.width - 16 - u.radius;
@@ -1083,29 +1360,33 @@
       if (u.x > maxX) u.x = maxX;
     }
 
-    // Gentle separation so squads stay readable (not stacked on 1 point)
+    // Gentle separation (relaxed near bridges so single-bridge fights flow smoothly without jamming)
     for (let i = 0; i < state.units.length; i++) {
       const a = state.units[i];
       if (a.hp <= 0) continue;
       for (let j = i + 1; j < state.units.length; j++) {
         const b = state.units[j];
         if (b.hp <= 0 || a.flying !== b.flying) continue;
+        const nearBridge = Math.abs(a.y - L.riverY) < 42 || Math.abs(b.y - L.riverY) < 42;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        const minD = (a.radius + b.radius) * 0.96;
+        const minD = (a.radius + b.radius) * (nearBridge ? 0.76 : 0.96);
         const d2 = dx * dx + dy * dy;
         if (d2 > 0.001 && d2 < minD * minD) {
           const d = Math.sqrt(d2);
-          const push = (minD - d) * 0.22;
+          const push = (minD - d) * (nearBridge ? 0.14 : 0.22);
           const nx = dx / d;
           const ny = dy / d;
+          const yFactor = nearBridge ? 0.45 : 1.0;
           a.x -= nx * push;
-          a.y -= ny * push;
+          a.y -= ny * push * yFactor;
           b.x += nx * push;
-          b.y += ny * push;
+          b.y += ny * push * yFactor;
         }
       }
     }
+
+    updateBridgeFlags(dt, isDemo);
 
     // Remove dead units
     for (let i = state.units.length - 1; i >= 0; i--) {
@@ -1366,6 +1647,8 @@
     startNextRound,
     goToTitle,
     setDifficulty,
+    setMap,
+    computeGridSynergies,
     handleCanvasTap,
     tapMine,
     selectUnit,
