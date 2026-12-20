@@ -106,8 +106,8 @@
     clearFx();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
-    state.players.p1.castleHp = 1000;
-    state.players.p2.castleHp = 1000;
+    state.players.p1.castleHp = CONST.CASTLE_MAX_HP;
+    state.players.p2.castleHp = CONST.CASTLE_MAX_HP;
     const L = Renderer.getLayout();
     const demoTypes = ["infantry", "shield", "archer", "cavalry", "mage", "catapult", "dragon"];
     for (const team of ["p1", "p2"]) {
@@ -735,14 +735,33 @@
     const cfg = CPU_CONFIG[state.difficulty] || CPU_CONFIG.normal;
     const p = state.players.p2;
 
-    // Maybe upgrade mine in early rounds
-    const mineTarget = cfg.mineGoalBase + Math.floor((state.round - 1) * 0.8);
-    if (p.mineLevel < mineTarget && state.round <= 5) {
+    // Upgrade mine up to round-scaled goal while keeping reserve gold for defense
+    const mineTarget = cfg.mineGoalBase + Math.floor((state.round - 1) * 0.65);
+    const maxBuyPerRound = state.difficulty === "easy" ? 1 : 2;
+    let mineBought = 0;
+    while (p.mineLevel < mineTarget && state.round <= 5 && mineBought < maxBuyPerRound) {
       const cost = getMineCost(p.mineLevel);
-      if (p.gold >= cost && Math.random() < cfg.mineChance) {
+      const reserve = state.difficulty === "easy" ? 45 : 60;
+      if (p.gold >= cost + reserve && Math.random() < cfg.mineChance) {
         p.gold -= cost;
         p.mineLevel += 1;
+        mineBought += 1;
         refreshTapIncomes();
+      } else {
+        break;
+      }
+    }
+
+    // Track frontline vs backline balance so CPU builds sensible formations
+    let frontCount = 0;
+    let backCount = 0;
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      for (let c = 0; c < CONST.GRID_COLS; c++) {
+        const sl = p.grid[r][c];
+        if (!sl) continue;
+        const d = UNIT_MAP[sl.type];
+        if (d && d.ranged) backCount += 1;
+        else frontCount += 1;
       }
     }
 
@@ -753,17 +772,25 @@
       const affordable = UNITS.filter(function (u) { return u.cost <= p.gold; });
       if (affordable.length === 0) break;
 
-      let chosen;
+      let chosen = null;
       if (Math.random() < cfg.smartOrder) {
-        // Pick among top 2 most expensive affordable units for strong army composition
-        affordable.sort(function (a, b) { return b.cost - a.cost; });
-        const pool = affordable.slice(0, Math.min(2, affordable.length));
-        chosen = pool[Math.floor(Math.random() * pool.length)];
+        if (state.difficulty !== "easy" && p.gold >= 1000) {
+          chosen = UNIT_MAP.dragon;
+        } else {
+          const wantFront = frontCount <= backCount;
+          const rolePool = affordable.filter(function (u) {
+            return wantFront ? (!u.ranged || u.id === "dragon") : u.ranged;
+          });
+          const pool = rolePool.length > 0 ? rolePool : affordable;
+          pool.sort(function (a, b) { return b.cost - a.cost; });
+          const top = pool.slice(0, Math.min(2, pool.length));
+          chosen = top[Math.floor(Math.random() * top.length)];
+        }
       } else {
         chosen = affordable[Math.floor(Math.random() * affordable.length)];
       }
 
-      const empty = findFirstEmptyCell(p.grid, chosen.ranged);
+      const empty = findFirstEmptyCell(p.grid, chosen.preferRow === 2);
       if (!empty) break;
 
       p.gold -= chosen.cost;
@@ -777,6 +804,8 @@
         hpRatio: 1,
         savedUnits: null
       };
+      if (chosen.ranged) backCount += 1;
+      else frontCount += 1;
     }
   }
 
