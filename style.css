@@ -545,9 +545,23 @@ body {
   inset: 0;
   z-index: 35;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   pointer-events: none;
+}
+
+.countdown-label {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text-main);
+  letter-spacing: 0.03em;
 }
 
 .countdown-num {
@@ -565,6 +579,72 @@ body {
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
   animation: pop-countdown 0.55s var(--ease-out-back) both;
+}
+
+/* ====== Round Intermission Card ====== */
+.intermission-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(243, 239, 230, 0.58);
+}
+
+.intermission-card {
+  width: 100%;
+  max-width: 296px;
+  padding: 22px 20px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 26px;
+  box-shadow: 0 18px 42px rgba(36, 41, 51, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: slide-in-up 0.28s var(--ease-out-back) both;
+}
+
+.intermission-sub-top {
+  margin-bottom: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #F3EFE6;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 800;
+  transform: rotate(180deg);
+}
+
+.intermission-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+.intermission-summary {
+  margin: 6px 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.intermission-next {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold-dark);
+}
+
+.intermission-btn {
+  background: var(--gold-main);
+  color: var(--text-main);
+  box-shadow: 0 6px 16px rgba(199, 146, 0, 0.24);
 }
 
 @keyframes pop-countdown {

@@ -41,7 +41,7 @@
   }
 
   const state = {
-    phase: "title", // title | tap | place | countdown | battle | result
+    phase: "title", // title | tap_countdown | tap | place | countdown | battle | intermission | result
     mode: "2p",     // 2p | cpu
     difficulty: "normal",
     round: 1,
@@ -50,6 +50,7 @@
     dashActive: false,
     dashTimer: 0,
     winner: null,   // p1 | p2 | draw
+    intermissionInfo: null,
     mineAlpha: 0,
     gridAlpha: 0,
     shake: 0,
@@ -189,6 +190,7 @@
     state.mode = mode === "cpu" ? "cpu" : "2p";
     state.round = 1;
     state.winner = null;
+    state.intermissionInfo = null;
     state.units.length = 0;
     clearFx();
     state.players.p1 = makePlayer("p1");
@@ -196,7 +198,27 @@
     state.shake = 0;
     state.mineAlpha = 0;
     state.gridAlpha = 0;
-    enterTapPhase();
+    enterTapCountdownPhase();
+  }
+
+  function enterTapCountdownPhase() {
+    state.phase = "tap_countdown";
+    state.timer = CONST.TAP_COUNTDOWN_DURATION;
+    state.dashActive = false;
+    state.dashTimer = 0;
+    state.bonusP1 = null;
+    state.bonusP2 = null;
+    lastCountdownShown = 4;
+    refreshTapIncomes();
+    emitUI(true);
+  }
+
+  function startNextRound() {
+    if (state.phase !== "intermission") return false;
+    state.round += 1;
+    state.intermissionInfo = null;
+    enterTapCountdownPhase();
+    return true;
   }
 
   function goToTitle() {
@@ -312,6 +334,7 @@
 
   function finishRoundAndAdvance() {
     // Save surviving units back onto each team's grid
+    const aliveCounts = { p1: 0, p2: 0 };
     for (const team of ["p1", "p2"]) {
       const p = state.players[team];
       const nextGrid = makeEmptyGrid();
@@ -319,6 +342,7 @@
       for (let i = 0; i < state.units.length; i++) {
         const u = state.units[i];
         if (u.team !== team || u.hp <= 0) continue;
+        aliveCounts[team] += 1;
         const key = u.originRow + ":" + u.originCol + ":" + u.type;
         if (!grouped[key]) {
           grouped[key] = { row: u.originRow, col: u.originCol, type: u.type, units: [] };
@@ -363,8 +387,19 @@
       return;
     }
 
-    state.round += 1;
-    enterTapPhase();
+    state.intermissionInfo = {
+      finishedRound: state.round,
+      nextRound: state.round + 1,
+      p1Alive: aliveCounts.p1,
+      p2Alive: aliveCounts.p2,
+      p1Hp: Math.max(0, Math.round(state.players.p1.castleHp)),
+      p2Hp: Math.max(0, Math.round(state.players.p2.castleHp))
+    };
+    state.phase = "intermission";
+    state.dashActive = false;
+    state.dashTimer = 0;
+    Sound.playOk(false);
+    emitUI(true);
   }
 
   function declareWinner() {
@@ -942,7 +977,7 @@
       const castleDy = Math.abs(u.y - castleEdgeY);
       const castleDist = Math.hypot(castleDx, castleDy);
 
-      let moveSpeed = u.speed * (state.dashActive ? 1.85 : 1);
+      let moveSpeed = u.speed * (state.dashActive ? 2.2 : 1);
       let inRange = false;
 
       if (bestTarget && (bestDist <= u.range + bestTarget.radius)) {
@@ -1065,7 +1100,7 @@
     if (!p1Alive || !p2Alive) {
       if (!state.dashActive) {
         state.dashActive = true;
-        state.dashTimer = 2.6;
+        state.dashTimer = CONST.WIPE_DASH_DURATION;
         emitUI(true);
       } else {
         state.dashTimer -= dt;
@@ -1164,8 +1199,8 @@
     }
 
     // Fade alphas smoothly
-    const targetMine = state.phase === "tap" ? 1 : 0;
-    const targetGrid = state.phase === "place" || state.phase === "countdown" ? 1 : 0;
+    const targetMine = (state.phase === "tap" || state.phase === "tap_countdown") ? 1 : 0;
+    const targetGrid = (state.phase === "place" || state.phase === "countdown") ? 1 : 0;
     state.mineAlpha += (targetMine - state.mineAlpha) * Math.min(1, dt * 11);
     state.gridAlpha += (targetGrid - state.gridAlpha) * Math.min(1, dt * 11);
 
@@ -1206,6 +1241,17 @@
 
     if (state.phase === "title") {
       updateBattle(safeDt, true);
+    } else if (state.phase === "tap_countdown") {
+      state.timer = Math.max(0, state.timer - safeDt);
+      const shown = Math.ceil(state.timer / 0.7);
+      if (shown !== lastCountdownShown && shown >= 1 && shown <= 3) {
+        lastCountdownShown = shown;
+        Sound.playCountdown(shown);
+      }
+      if (state.timer <= 0) {
+        Sound.playCountdown(0);
+        enterTapPhase();
+      }
     } else if (state.phase === "tap") {
       state.timer = Math.max(0, state.timer - safeDt);
       runCpuTap(safeDt);
@@ -1249,6 +1295,7 @@
     init,
     step,
     startMatch,
+    startNextRound,
     goToTitle,
     setDifficulty,
     handleCanvasTap,

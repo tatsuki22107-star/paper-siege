@@ -67,7 +67,15 @@
     dom.centerPillP2Text = $("center-pill-p2-text");
 
     dom.countdownOverlay = $("countdown-overlay");
+    dom.countdownLabel = $("countdown-label");
     dom.countdownNum = $("countdown-num");
+
+    dom.intermissionScreen = $("intermission-screen");
+    dom.intermissionTopNote = $("intermission-top-note");
+    dom.intermissionTitle = $("intermission-title");
+    dom.intermissionSummary = $("intermission-summary");
+    dom.intermissionNext = $("intermission-next");
+    dom.btnNextRound = $("btn-next-round");
 
     dom.titleScreen = $("title-screen");
     dom.btnStart2p = $("btn-start-2p");
@@ -215,13 +223,17 @@
     dom.centerPillP2.classList.toggle("hidden", !showP2Pill);
     if (showP2Pill) dom.centerPillP2Text.textContent = pillText;
 
-    // 3・2・1 Countdown overlay
-    const showCd = st.phase === "countdown";
+    // 3・2・1 Countdown overlay (battle start & tap start)
+    const showCd = st.phase === "countdown" || st.phase === "tap_countdown";
     dom.countdownOverlay.classList.toggle("hidden", !showCd);
     if (showCd) {
+      const isTapCd = st.phase === "tap_countdown";
+      dom.countdownLabel.classList.toggle("hidden", !isTapCd);
+      dom.countdownLabel.textContent = isTapCd ? ("R" + st.round + " 連打スタート！") : "";
       const n = Math.max(1, Math.min(3, Math.ceil(st.timer / 0.7)));
-      if (n !== lastCountdownVal) {
-        lastCountdownVal = n;
+      const key = st.phase + ":" + n;
+      if (key !== lastCountdownVal) {
+        lastCountdownVal = key;
         dom.countdownNum.textContent = String(n);
         dom.countdownNum.style.animation = "none";
         void dom.countdownNum.offsetWidth;
@@ -229,6 +241,18 @@
       }
     } else {
       lastCountdownVal = null;
+    }
+
+    // Round intermission screen
+    const showInter = st.phase === "intermission";
+    dom.intermissionScreen.classList.toggle("hidden", !showInter);
+    if (showInter && st.intermissionInfo) {
+      const info = st.intermissionInfo;
+      dom.intermissionTopNote.classList.toggle("hidden", st.mode !== "2p");
+      dom.intermissionTopNote.textContent = "R" + info.finishedRound + " おわり · つぎは連打";
+      dom.intermissionTitle.textContent = "R" + info.finishedRound + " おわり";
+      dom.intermissionSummary.textContent = "のこり兵力 青" + info.p1Alive + " / 赤" + info.p2Alive;
+      dom.intermissionNext.textContent = "つぎは R" + info.nextRound + " の 連打タイム！";
     }
 
     // Difficulty pills
@@ -356,6 +380,15 @@
       guardUntil = performance.now() + 260;
       Sound.playRefund();
       Engine.goToTitle();
+    });
+
+    dom.btnNextRound.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      Sound.unlock();
+      guardUntil = performance.now() + 300;
+      Sound.playOk(true);
+      Engine.startNextRound();
     });
 
     window.addEventListener("resize", syncCanvasInsets);

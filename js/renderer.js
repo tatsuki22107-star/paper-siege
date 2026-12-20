@@ -1060,15 +1060,17 @@
       drawPlacementGrid(ctx, "p1", state.players.p1.grid, state.gridAlpha, state.time, false);
     }
 
-    // Phase 1 Gold Mines
-    if (state.mineAlpha > 0.01 && state.phase === "tap") {
+    // Phase 1 Gold Mines (also visible during tap_countdown so players can aim)
+    if (state.mineAlpha > 0.01 && (state.phase === "tap" || state.phase === "tap_countdown")) {
       ctx.save();
       ctx.globalAlpha = state.mineAlpha;
-      const timerRatio = Math.max(0, Math.min(1, state.timer / CONST.TAP_DURATION));
+      const timerRatio = state.phase === "tap_countdown" ? 1 : Math.max(0, Math.min(1, state.timer / CONST.TAP_DURATION));
       drawMineNode(ctx, L.p2Mine, "p2", state.players.p2, timerRatio, state.mode === "2p", state.time);
       drawMineNode(ctx, L.p1Mine, "p1", state.players.p1, timerRatio, false, state.time);
-      if (state.bonusP2 && state.bonusP2.active) drawBonusRing(ctx, state.bonusP2, state.time);
-      if (state.bonusP1 && state.bonusP1.active) drawBonusRing(ctx, state.bonusP1, state.time);
+      if (state.phase === "tap") {
+        if (state.bonusP2 && state.bonusP2.active) drawBonusRing(ctx, state.bonusP2, state.time);
+        if (state.bonusP1 && state.bonusP1.active) drawBonusRing(ctx, state.bonusP1, state.time);
+      }
       ctx.restore();
     }
 
