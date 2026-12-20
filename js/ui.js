@@ -112,7 +112,7 @@
       btn.className = "unit-card";
       btn.dataset.unitId = u.id;
       btn.dataset.team = team;
-      btn.style.color = team === "p1" ? "#2A6AE4" : "#E05252";
+      btn.style.color = team === "p1" ? "#2F5E9E" : "#C24B45";
       btn.innerHTML =
         u.iconSvg +
         '<span class="unit-name">' + u.name + "</span>" +

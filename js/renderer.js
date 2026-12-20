@@ -282,18 +282,18 @@
     c.fillStyle = COLORS.paperBg;
     c.fillRect(0, 0, W, H);
 
-    // Subtle territory washes (blended smoothly, no grid paper)
+    // Subtle territory washes (European boardgame linen + Prussian/Terracotta washes)
     const topGrad = c.createLinearGradient(0, 0, 0, riverY);
-    topGrad.addColorStop(0, "rgba(246, 219, 219, 0.72)");
-    topGrad.addColorStop(0.55, "rgba(246, 219, 219, 0.24)");
-    topGrad.addColorStop(1, "rgba(246, 219, 219, 0)");
+    topGrad.addColorStop(0, "rgba(232, 200, 196, 0.56)");
+    topGrad.addColorStop(0.55, "rgba(232, 200, 196, 0.18)");
+    topGrad.addColorStop(1, "rgba(232, 200, 196, 0)");
     c.fillStyle = topGrad;
     c.fillRect(0, 0, W, riverY);
 
     const botGrad = c.createLinearGradient(0, riverY, 0, H);
-    botGrad.addColorStop(0, "rgba(218, 232, 248, 0)");
-    botGrad.addColorStop(0.45, "rgba(218, 232, 248, 0.24)");
-    botGrad.addColorStop(1, "rgba(218, 232, 248, 0.72)");
+    botGrad.addColorStop(0, "rgba(206, 219, 235, 0)");
+    botGrad.addColorStop(0.45, "rgba(206, 219, 235, 0.20)");
+    botGrad.addColorStop(1, "rgba(206, 219, 235, 0.58)");
     c.fillStyle = botGrad;
     c.fillRect(0, riverY, W, H - riverY);
 
@@ -304,14 +304,14 @@
       c.lineTo(W * 0.44, -20);
       c.bezierCurveTo(W * 0.36, H * 0.14, W * 0.14, H * 0.16, -20, H * 0.30);
       c.closePath();
-    }, "#EFE3DC", 3.5);
+    }, "#E9DCD2", 3.5);
     drawPaperHill(c, function () {
       c.beginPath();
       c.moveTo(-20, -20);
       c.lineTo(W * 0.24, -20);
       c.bezierCurveTo(W * 0.20, H * 0.10, W * 0.08, H * 0.12, -20, H * 0.18);
       c.closePath();
-    }, "#F6ECE6", 3.0);
+    }, "#F1E5DC", 3.0);
 
     drawPaperHill(c, function () {
       c.beginPath();
@@ -319,7 +319,7 @@
       c.lineTo(W * 0.62, -20);
       c.bezierCurveTo(W * 0.74, H * 0.14, W * 0.88, H * 0.20, W + 20, H * 0.34);
       c.closePath();
-    }, "#ECE0D9", 3.5);
+    }, "#E6D9CE", 3.5);
 
     drawPaperHill(c, function () {
       c.beginPath();
@@ -327,14 +327,14 @@
       c.lineTo(W * 0.56, H + 20);
       c.bezierCurveTo(W * 0.66, H * 0.86, W * 0.86, H * 0.82, W + 20, H * 0.70);
       c.closePath();
-    }, "#DFE7F1", 3.5);
+    }, "#DAE1E9", 3.5);
     drawPaperHill(c, function () {
       c.beginPath();
       c.moveTo(W + 20, H + 20);
       c.lineTo(W * 0.76, H + 20);
       c.bezierCurveTo(W * 0.82, H * 0.90, W * 0.92, H * 0.88, W + 20, H * 0.82);
       c.closePath();
-    }, "#EBF0F6", 3.0);
+    }, "#E5EBF1", 3.0);
 
     drawPaperHill(c, function () {
       c.beginPath();
@@ -342,7 +342,7 @@
       c.lineTo(W * 0.36, H + 20);
       c.bezierCurveTo(W * 0.26, H * 0.88, W * 0.12, H * 0.80, -20, H * 0.68);
       c.closePath();
-    }, "#E3E9F0", 3.5);
+    }, "#DEE4EB", 3.5);
 
     // Subtle mid-field paper terrace bands near the river
     drawPaperHill(c, function () {
@@ -352,7 +352,7 @@
       c.lineTo(W + 20, riverY + 12);
       c.lineTo(-20, riverY + 12);
       c.closePath();
-    }, "rgba(255, 252, 246, 0.36)", 2.0);
+    }, "rgba(249, 245, 236, 0.38)", 2.0);
     drawPaperHill(c, function () {
       c.beginPath();
       c.moveTo(-20, riverY + 62);
@@ -360,7 +360,7 @@
       c.lineTo(W + 20, riverY - 10);
       c.lineTo(-20, riverY - 10);
       c.closePath();
-    }, "rgba(255, 252, 246, 0.34)", -1.5);
+    }, "rgba(249, 245, 236, 0.36)", -1.5);
 
     // Gentle meandering recessed river (shore bevel + inner bank shadow + layered water)
     function riverPath(offsetY) {
@@ -520,7 +520,7 @@
         roundRectPath(c, rx, top + 2, 4.0, bh - 6, 2);
         c.fill();
         // Rail posts
-        c.fillStyle = "#FFFDF8";
+        c.fillStyle = COLORS.paperWhite;
         for (const py of [top + 5, by - 1, top + bh - 9]) {
           c.beginPath();
           c.arc(rx + 2, py, 1.6, 0, Math.PI * 2);
@@ -559,21 +559,21 @@
 
       // Base capture zone aura during battle
       if (state.phase === "battle") {
-        c.fillStyle = fl.owner === "p1" ? "rgba(42, 106, 228, 0.12)"
-          : fl.owner === "p2" ? "rgba(224, 82, 82, 0.12)"
-          : "rgba(242, 183, 5, 0.08)";
+        c.fillStyle = fl.owner === "p1" ? "rgba(47, 94, 158, 0.13)"
+          : fl.owner === "p2" ? "rgba(194, 75, 69, 0.13)"
+          : "rgba(216, 159, 34, 0.09)";
         c.beginPath();
         c.arc(0, 0, Math.min(38, fl.width * 0.62), 0, Math.PI * 2);
         c.fill();
       }
 
-      // White puck base
+      // Thick-paper puck base
       c.fillStyle = COLORS.shadow;
       c.beginPath();
       c.arc(0, 1.5, 11.5, 0, Math.PI * 2);
       c.fill();
 
-      c.fillStyle = "#FFFFFF";
+      c.fillStyle = COLORS.paperWhite;
       c.beginPath();
       c.arc(0, 0, 11.5, 0, Math.PI * 2);
       c.fill();
@@ -635,8 +635,8 @@
     });
     const enemyCastle = team === "p1" ? L.p2Castle : L.p1Castle;
     const castleEdgeY = enemyCastle.y + (team === "p1" ? enemyCastle.h * 0.45 : -enemyCastle.h * 0.45);
-    const strokeCol = team === "p1" ? "rgba(42, 106, 228, 0.30)" : "rgba(224, 82, 82, 0.30)";
-    const dragonCol = team === "p1" ? "rgba(42, 106, 228, 0.44)" : "rgba(224, 82, 82, 0.44)";
+    const strokeCol = team === "p1" ? "rgba(47, 94, 158, 0.30)" : "rgba(194, 75, 69, 0.30)";
+    const dragonCol = team === "p1" ? "rgba(47, 94, 158, 0.44)" : "rgba(194, 75, 69, 0.44)";
 
     let drawnAny = false;
     c.save();
@@ -821,7 +821,7 @@
 
     const wallCol = flash ? "#FFFFFF" : pal.main;
     const wallDark = flash ? "#FFFFFF" : pal.dark;
-    const cream = flash ? "#FFFFFF" : "#FAF8F4";
+    const cream = flash ? "#FFFFFF" : COLORS.paperWhite;
 
     c.save();
     c.translate(x, y);
@@ -1020,12 +1020,12 @@
     c.translate(0, capY);
     c.scale(0.96 + (scale - 1) * 0.45, 0.96 + (scale - 1) * 0.45);
 
-    c.fillStyle = "#FFFFFF";
+    c.fillStyle = COLORS.paperWhite;
     c.beginPath();
     c.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     c.fill();
 
-    c.fillStyle = comeback ? "#F6A623" : COLORS.gold;
+    c.fillStyle = comeback ? COLORS.comeback : COLORS.gold;
     c.beginPath();
     c.arc(0, 0, r * 0.83, 0, Math.PI * 2);
     c.fill();
@@ -1053,17 +1053,17 @@
     c.fillText("G", 0, -r * 0.35);
 
     // Clear action label: 連打！
-    c.fillStyle = "#FFFFFF";
+    c.fillStyle = COLORS.paperWhite;
     c.font = "900 " + Math.round(r * 0.34) + "px 'Hiragino Maru Gothic ProN', system-ui, sans-serif";
     c.fillText("連打！", 0, 2);
 
     // Clear income label: +3G / タップ
-    c.fillStyle = comeback ? "#7C3500" : "#6E5000";
+    c.fillStyle = comeback ? "#6B2D00" : "#5E4306";
     c.font = "800 11px system-ui, sans-serif";
     c.fillText("+" + playerState.tapIncome + "G / タップ", 0, r * 0.41);
 
     if (comeback) {
-      c.fillStyle = "#FFFFFF";
+      c.fillStyle = COLORS.paperWhite;
       c.font = "900 10px system-ui, sans-serif";
       c.fillText("ぎゃくてん ×1.3", 0, -r * 0.62);
     }
@@ -1074,7 +1074,7 @@
     if (showHandHint) {
       const rippleP = (time * 1.45) % 1;
       c.save();
-      c.strokeStyle = "rgba(242, 183, 5, " + ((1 - rippleP) * 0.45) + ")";
+      c.strokeStyle = "rgba(216, 159, 34, " + ((1 - rippleP) * 0.48) + ")";
       c.lineWidth = 3;
       c.beginPath();
       c.arc(0, 0, r * (1.02 + rippleP * 0.28), 0, Math.PI * 2);
@@ -1108,7 +1108,7 @@
 
     // Radiating bonus ripple
     const wave = (time * 1.4) % 1;
-    c.strokeStyle = "rgba(242, 183, 5, " + (1 - wave) * 0.55 + ")";
+    c.strokeStyle = "rgba(216, 159, 34, " + (1 - wave) * 0.55 + ")";
     c.lineWidth = 3;
     c.beginPath();
     c.arc(0, 0, r * (1.0 + wave * 0.75), 0, Math.PI * 2);
@@ -1119,7 +1119,7 @@
     c.arc(0, 4, r, 0, Math.PI * 2);
     c.fill();
 
-    c.fillStyle = "#FFFFFF";
+    c.fillStyle = COLORS.paperWhite;
     c.beginPath();
     c.arc(0, 0, r, 0, Math.PI * 2);
     c.fill();
@@ -1216,11 +1216,11 @@
           // Gently pulsing dashed target indicator for valid empty cells
           const baseOp = isPref ? 0.24 + blink * 0.18 : 0.07 + blink * 0.09;
           c.fillStyle = team === "p1"
-            ? "rgba(42, 106, 228, " + (baseOp * 0.48) + ")"
-            : "rgba(224, 82, 82, " + (baseOp * 0.48) + ")";
+            ? "rgba(47, 94, 158, " + (baseOp * 0.48) + ")"
+            : "rgba(194, 75, 69, " + (baseOp * 0.48) + ")";
           c.strokeStyle = team === "p1"
-            ? "rgba(42, 106, 228, " + (isPref ? 0.65 : 0.28) + ")"
-            : "rgba(224, 82, 82, " + (isPref ? 0.65 : 0.28) + ")";
+            ? "rgba(47, 94, 158, " + (isPref ? 0.65 : 0.28) + ")"
+            : "rgba(194, 75, 69, " + (isPref ? 0.65 : 0.28) + ")";
           c.lineWidth = isPref ? 1.8 : 1.2;
           c.setLineDash([4, 3]);
           roundRectPath(c, x, y, w, h, 10);
@@ -1228,8 +1228,8 @@
           c.stroke();
           c.setLineDash([]);
         } else {
-          c.fillStyle = "rgba(255, 255, 255, 0.50)";
-          c.strokeStyle = "rgba(36, 41, 51, 0.10)";
+          c.fillStyle = "rgba(249, 245, 236, 0.54)";
+          c.strokeStyle = "rgba(44, 48, 57, 0.10)";
           c.lineWidth = 1;
           roundRectPath(c, x, y, w, h, 10);
           c.fill();
@@ -1288,9 +1288,9 @@
 
   function getSquadOffsets(count) {
     if (count === 1) return [{ x: 0, y: 0 }];
-    if (count === 2) return [{ x: -10, y: 0 }, { x: 10, y: 0 }];
-    if (count === 3) return [{ x: 0, y: -6.5 }, { x: -10.5, y: 6.5 }, { x: 10.5, y: 6.5 }];
-    return [{ x: -9, y: -6.5 }, { x: 9, y: -6.5 }, { x: -9, y: 6.5 }, { x: 9, y: 6.5 }];
+    if (count === 2) return [{ x: -14.5, y: 0 }, { x: 14.5, y: 0 }];
+    if (count === 3) return [{ x: 0, y: -12.5 }, { x: -14.5, y: 10.0 }, { x: 14.5, y: 10.0 }];
+    return [{ x: -12.5, y: -10.5 }, { x: 12.5, y: -10.5 }, { x: -12.5, y: 10.5 }, { x: 12.5, y: 10.5 }];
   }
 
   function drawSquadPreview(c, cx, cy, slot, team, bounce, time) {
@@ -1309,819 +1309,477 @@
         x: cx + o.x,
         y: cy + oy,
         dir,
-        scale: bounce * (count === 1 ? 0.92 : 0.72),
-        walkPhase: time * 2.2 + i * 1.1,
+        scale: bounce,
+        walkPhase: time * 2.0 + i * 1.1,
         flash: 0,
         armRecoil: 0,
+        chargeRatio: 0,
         hpRatio: slot.survivor ? (slot.hpRatio || 1) : 1,
-        isPreview: true
+        isPreview: true,
+        previewCount: count
       });
     }
 
     if (slot.survivor) {
       c.fillStyle = COLORS.ready;
       c.beginPath();
-      c.arc(cx - 17, cy + (team === "p1" ? -13 : 13), 3.4, 0, Math.PI * 2);
+      c.arc(cx - 21, cy + (team === "p1" ? -19 : 19), 3.4, 0, Math.PI * 2);
       c.fill();
     }
   }
 
-  // ===== 7 Unified Medieval Miniatures (Matches shop SVGs: slate iron #5B6575 + #CBD5E1, wood #8C5A3C/#B87D56, zero black strokes) =====
-  function drawUnitShape(c, u) {
-    const pal = u.team === "p1" ? COLORS.blue : COLORS.red;
-    const flash = u.flash > 0;
-    const main = flash ? "#FFFFFF" : pal.main;
-    const dark = flash ? "#FFFFFF" : pal.dark;
-    const paperEdge = "#FFFDF8";
-    const wood = flash ? "#FFFFFF" : COLORS.wood;          // #8C5A3C
-    const woodLight = flash ? "#FFFFFF" : COLORS.woodLight; // #B87D56
-    const woodDark = flash ? "#FFFFFF" : "#6E442B";
-    const iron = flash ? "#FFFFFF" : COLORS.slate;          // #5B6575
-    const ironLight = flash ? "#FFFFFF" : COLORS.slateLight;// #CBD5E1
-    const gold = flash ? "#FFFFFF" : COLORS.gold;
-    const goldLight = flash ? "#FFFFFF" : COLORS.goldLight;
-    const battleScale = u.isPreview ? 1.0 : 1.24;
-    const scale = (u.scale || 1) * battleScale;
-    const angle = u.dir < 0 ? 0 : Math.PI;
-    const faceSign = u.dir > 0 ? -1 : 1; // gentle horizontal facing cue for side-view cavalry/dragon/catapult
-
-    c.save();
-    c.translate(u.x, u.y);
-
-    // Soft contact ground shadow
-    if (u.type === "dragon") {
-      const flap = Math.sin(u.walkPhase * 2.4);
-      c.fillStyle = "rgba(44, 48, 58, 0.16)";
-      c.beginPath();
-      c.ellipse(0, 20 + flap * 1.5, 14 * scale * 0.85, 5.2 * scale * 0.85, 0, 0, Math.PI * 2);
-      c.fill();
-    } else {
-      const rs = u.type === "catapult" ? 13 : (u.type === "cavalry" ? 11.5 : 8.5);
-      c.fillStyle = COLORS.shadow;
-      c.beginPath();
-      c.ellipse(0, 6.8 * scale, rs * scale, (rs * 0.38) * scale, 0, 0, Math.PI * 2);
-      c.fill();
+  // ===== v10 Extruded Boardgame Tokens (6 distinct silhouettes + brass-rimmed dragon wing medallion) =====
+  function traceRoundedPoly(c, pts, r) {
+    c.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const prev = pts[(i - 1 + pts.length) % pts.length];
+      const curr = pts[i];
+      const next = pts[(i + 1) % pts.length];
+      const dx1 = prev[0] - curr[0];
+      const dy1 = prev[1] - curr[1];
+      const dx2 = next[0] - curr[0];
+      const dy2 = next[1] - curr[1];
+      const len1 = Math.hypot(dx1, dy1) || 1;
+      const len2 = Math.hypot(dx2, dy2) || 1;
+      const rr = Math.min(r, len1 * 0.42, len2 * 0.42);
+      const p1x = curr[0] + (dx1 / len1) * rr;
+      const p1y = curr[1] + (dy1 / len1) * rr;
+      const p2x = curr[0] + (dx2 / len2) * rr;
+      const p2y = curr[1] + (dy2 / len2) * rr;
+      if (i === 0) c.moveTo(p1x, p1y);
+      else c.lineTo(p1x, p1y);
+      c.quadraticCurveTo(curr[0], curr[1], p2x, p2y);
     }
+    c.closePath();
+  }
 
-    const bob = u.isPreview ? 0 : Math.abs(Math.sin(u.walkPhase)) * (u.type === "dragon" ? 2.6 : 1.7);
-    c.translate(0, -bob);
-    // Scale 32x32 shared design space cleanly onto unit footprint (~22px normal, ~30px catapult/dragon)
-    const unitFit = u.type === "dragon" ? 1.18 : (u.type === "catapult" ? 0.92 : (u.type === "cavalry" ? 0.88 : 0.72));
-    c.scale(scale * unitFit, scale * unitFit);
+  function traceTokenShape(c, type, r, dir) {
+    const f = dir || -1;
+    switch (type) {
+      case "infantry":
+        c.beginPath();
+        c.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+        break;
 
-    // Cavalry motion chevron wash
-    if (u.type === "cavalry" && !u.isPreview) {
+      case "shield": {
+        const s = r * 1.02;
+        c.beginPath();
+        c.moveTo(-s * 0.88, -s * 0.72);
+        c.quadraticCurveTo(0, -s * 1.02, s * 0.88, -s * 0.72);
+        c.lineTo(s * 0.84, s * 0.08);
+        c.quadraticCurveTo(s * 0.72, s * 0.76, 0, s * 1.04);
+        c.quadraticCurveTo(-s * 0.72, s * 0.76, -s * 0.84, s * 0.08);
+        c.closePath();
+        break;
+      }
+
+      case "archer": {
+        // Rounded home-base pentagon pointing toward enemy direction
+        const s = r * 1.04;
+        const pts = f < 0
+          ? [[0, -s * 1.06], [s * 0.90, -s * 0.24], [s * 0.80, s * 0.86], [-s * 0.80, s * 0.86], [-s * 0.90, -s * 0.24]]
+          : [[0, s * 1.06], [-s * 0.90, s * 0.24], [-s * 0.80, -s * 0.86], [s * 0.80, -s * 0.86], [s * 0.90, s * 0.24]];
+        traceRoundedPoly(c, pts, r * 0.28);
+        break;
+      }
+
+      case "cavalry": {
+        const s = r * 1.08;
+        const pts = [[0, -s * 1.10], [s * 0.86, 0], [0, s * 1.10], [-s * 0.86, 0]];
+        traceRoundedPoly(c, pts, r * 0.28);
+        break;
+      }
+
+      case "mage": {
+        const s = r * 1.04;
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 2;
+          pts.push([Math.cos(a) * s, Math.sin(a) * s]);
+        }
+        traceRoundedPoly(c, pts, r * 0.20);
+        break;
+      }
+
+      case "catapult": {
+        const s = r * 0.94;
+        roundRectPath(c, -s, -s * 0.94, s * 2, s * 1.88, r * 0.34);
+        break;
+      }
+
+      case "dragon":
+      default:
+        c.beginPath();
+        c.arc(0, 0, r * 1.04, 0, Math.PI * 2);
+        break;
+    }
+  }
+
+  function drawDragonWingTabs(c, r, fill, stroke, thicknessY, flapShift) {
+    const fl = flapShift || 0;
+    for (const sgn of [-1, 1]) {
       c.save();
-      c.rotate(angle);
-      c.fillStyle = pal.soft;
+      c.scale(sgn, 1);
       c.beginPath();
-      c.moveTo(0, 8);
-      c.lineTo(-7, 20);
-      c.lineTo(0, 15.5);
-      c.lineTo(7, 20);
+      c.moveTo(r * 0.72, -r * 0.42 + thicknessY);
+      c.lineTo(r * 1.48, -r * 0.78 + thicknessY + fl);
+      c.lineTo(r * 1.24, -r * 0.08 + thicknessY + fl * 0.45);
+      c.lineTo(r * 1.38, r * 0.26 + thicknessY + fl * 0.25);
+      c.lineTo(r * 0.84, r * 0.44 + thicknessY);
       c.closePath();
+      c.fillStyle = fill;
       c.fill();
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = Math.max(1.0, r * 0.085);
+        c.lineJoin = "round";
+        c.stroke();
+      }
       c.restore();
     }
+  }
 
-    // Move origin so the 32x32 SVG coordinates map directly around (0,0)
-    c.translate(-16, -16);
-    c.lineJoin = "round";
+  function drawTokenEmblem(c, type, r, color) {
+    const s = r * 0.56;
+    c.save();
+    c.fillStyle = color;
+    c.strokeStyle = color;
     c.lineCap = "round";
+    c.lineJoin = "round";
 
-    switch (u.type) {
+    switch (type) {
       case "infantry": {
-        // Armored shoulders & trapezoid tunic
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.4;
+        c.rotate(Math.PI * 0.233);
         c.beginPath();
-        c.moveTo(7.5, 28);
-        c.bezierCurveTo(7.5, 21, 9.5, 17, 14, 17);
-        c.bezierCurveTo(18.5, 17, 20.5, 21, 20.5, 28);
+        c.moveTo(0, -s * 1.18);
+        c.lineTo(s * 0.28, -s * 0.78);
+        c.lineTo(s * 0.22, s * 0.36);
+        c.lineTo(-s * 0.22, s * 0.36);
+        c.lineTo(-s * 0.28, -s * 0.78);
         c.closePath();
         c.fill();
+        c.lineWidth = Math.max(1.5, s * 0.28);
+        c.beginPath();
+        c.moveTo(-s * 0.62, s * 0.38);
+        c.lineTo(s * 0.62, s * 0.38);
         c.stroke();
-
-        // Pauldrons + belt
-        c.fillStyle = dark;
+        c.lineWidth = Math.max(1.4, s * 0.24);
         c.beginPath();
-        c.moveTo(7.2, 19.6);
-        c.bezierCurveTo(7.2, 17, 9.6, 15.8, 11.4, 17.2);
-        c.bezierCurveTo(10.4, 19.4, 8.6, 20.8, 7.2, 19.6);
-        c.closePath();
-        c.fill();
-        c.beginPath();
-        c.moveTo(20.8, 19.6);
-        c.bezierCurveTo(20.8, 17, 18.4, 15.8, 16.6, 17.2);
-        c.bezierCurveTo(17.6, 19.4, 19.4, 20.8, 20.8, 19.6);
-        c.closePath();
-        c.fill();
-        roundRectPath(c, 9.2, 23.2, 9.6, 2.4, 1.1);
-        c.fill();
-
-        // Helmet crest + round knight helm + T-visor
-        c.beginPath();
-        c.moveTo(13.2, 7.2);
-        c.bezierCurveTo(12.2, 4.2, 15.8, 3.6, 16.8, 6.8);
-        c.lineTo(14, 8.0);
-        c.closePath();
-        c.fill();
-
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.4;
-        c.beginPath();
-        c.moveTo(8.6, 13.5);
-        c.bezierCurveTo(8.6, 8.2, 11.2, 6.8, 14, 6.8);
-        c.bezierCurveTo(16.8, 6.8, 19.4, 8.2, 19.4, 13.5);
-        c.bezierCurveTo(19.4, 16.4, 17.2, 18.0, 14, 18.0);
-        c.bezierCurveTo(10.8, 18.0, 8.6, 16.4, 8.6, 13.5);
-        c.closePath();
-        c.fill();
+        c.moveTo(0, s * 0.42);
+        c.lineTo(0, s * 0.96);
         c.stroke();
-
-        if (!flash) {
-          c.strokeStyle = dark;
-          c.lineWidth = 1.9;
-          c.beginPath();
-          c.moveTo(10.4, 12.2);
-          c.lineTo(17.6, 12.2);
-          c.moveTo(14, 12.2);
-          c.lineTo(14, 16.4);
-          c.stroke();
-        }
-
-        // Broad slate iron sword + highlight + gold crossguard
-        c.fillStyle = iron;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 0.9;
         c.beginPath();
-        c.moveTo(21.4, 19.2);
-        c.lineTo(26.6, 5.2);
-        c.lineTo(29.2, 4.6);
-        c.lineTo(29.0, 7.6);
-        c.lineTo(23.6, 20.4);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        c.strokeStyle = ironLight;
-        c.lineWidth = 1.3;
-        c.beginPath();
-        c.moveTo(22.8, 18.6);
-        c.lineTo(27.4, 6.2);
-        c.stroke();
-        c.strokeStyle = gold;
-        c.lineWidth = 2.9;
-        c.beginPath();
-        c.moveTo(19.0, 18.0);
-        c.lineTo(25.8, 20.4);
-        c.stroke();
-        c.strokeStyle = wood;
-        c.lineWidth = 2.4;
-        c.beginPath();
-        c.moveTo(22.4, 19.6);
-        c.lineTo(20.6, 24.2);
-        c.stroke();
-        c.fillStyle = gold;
-        c.beginPath();
-        c.arc(20.3, 24.6, 1.5, 0, Math.PI * 2);
+        c.arc(0, s * 1.02, Math.max(1.0, s * 0.20), 0, Math.PI * 2);
         c.fill();
         break;
       }
 
       case "shield": {
-        // Soldier head & shoulder clearly behind shield
-        c.fillStyle = dark;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.3;
+        c.translate(0, r * 0.04);
+        c.lineWidth = Math.max(1.8, s * 0.42);
         c.beginPath();
-        c.moveTo(15, 27);
-        c.bezierCurveTo(15, 20.5, 17, 16.5, 21, 16.5);
-        c.bezierCurveTo(25, 16.5, 27.2, 20.5, 27.2, 27);
-        c.closePath();
-        c.fill();
+        c.moveTo(0, -s * 0.88);
+        c.lineTo(0, s * 0.88);
+        c.moveTo(-s * 0.68, -s * 0.14);
+        c.lineTo(s * 0.68, -s * 0.14);
         c.stroke();
-
-        c.fillStyle = main;
-        c.beginPath();
-        c.moveTo(16, 12.2);
-        c.bezierCurveTo(16, 7.8, 18.2, 6.0, 21.2, 6.0);
-        c.bezierCurveTo(24.2, 6.0, 26.4, 7.8, 26.4, 12.2);
-        c.bezierCurveTo(26.4, 15.0, 24.4, 16.8, 21.2, 16.8);
-        c.bezierCurveTo(18.0, 16.8, 16, 15.0, 16, 12.2);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        if (!flash) {
-          c.strokeStyle = dark;
-          c.lineWidth = 1.8;
-          c.beginPath();
-          c.moveTo(17.8, 11.4);
-          c.lineTo(24.4, 11.4);
-          c.stroke();
-        }
-
-        // Heavy iron-rimmed heater shield on left front
-        c.fillStyle = iron;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.4;
-        c.beginPath();
-        c.moveTo(12.5, 8.8);
-        c.lineTo(20.4, 11.6);
-        c.lineTo(20.4, 18.6);
-        c.bezierCurveTo(20.4, 24.2, 16.6, 27.6, 12.5, 29.4);
-        c.bezierCurveTo(8.4, 27.6, 4.6, 24.2, 4.6, 18.6);
-        c.lineTo(4.6, 11.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        c.fillStyle = main;
-        c.beginPath();
-        c.moveTo(12.5, 10.6);
-        c.lineTo(18.7, 12.8);
-        c.lineTo(18.7, 18.4);
-        c.bezierCurveTo(18.7, 22.8, 15.7, 25.7, 12.5, 27.3);
-        c.bezierCurveTo(9.3, 25.7, 6.3, 22.8, 6.3, 18.4);
-        c.lineTo(6.3, 12.8);
-        c.closePath();
-        c.fill();
-
-        if (!flash) {
-          c.fillStyle = "rgba(44, 48, 58, 0.14)";
-          c.beginPath();
-          c.moveTo(12.5, 10.6);
-          c.lineTo(18.7, 12.8);
-          c.lineTo(18.7, 18.4);
-          c.bezierCurveTo(18.7, 22.8, 15.7, 25.7, 12.5, 27.3);
-          c.closePath();
-          c.fill();
-
-          c.strokeStyle = paperEdge;
-          c.lineWidth = 2.1;
-          c.beginPath();
-          c.moveTo(12.5, 13.0);
-          c.lineTo(12.5, 24.5);
-          c.moveTo(8.5, 17.5);
-          c.lineTo(16.5, 17.5);
-          c.stroke();
-
-          c.strokeStyle = ironLight;
-          c.lineWidth = 1.3;
-          c.beginPath();
-          c.moveTo(6.4, 12.8);
-          c.lineTo(11.4, 10.8);
-          c.stroke();
-        }
         break;
       }
 
       case "archer": {
-        const pull = (u.chargeRatio || 0) * 2.4;
-
-        // Ranger cloak body
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.3;
+        // 45-degree tilted bow & arrow emblem for maximum legibility at small scale
+        c.rotate(Math.PI * 0.25);
+        c.lineWidth = Math.max(1.4, s * 0.27);
         c.beginPath();
-        c.moveTo(4.2, 27.5);
-        c.bezierCurveTo(4.8, 20.5, 7.4, 17, 11.4, 17);
-        c.bezierCurveTo(14.6, 17, 16.4, 20.2, 16.8, 27.5);
+        c.arc(0, s * 0.28, s * 0.92, -Math.PI * 0.82, -Math.PI * 0.18);
+        c.stroke();
+        c.lineWidth = Math.max(0.85, s * 0.14);
+        c.beginPath();
+        c.moveTo(-s * 0.78, -s * 0.22);
+        c.lineTo(0, s * 0.12);
+        c.lineTo(s * 0.78, -s * 0.22);
+        c.stroke();
+        c.lineWidth = Math.max(1.25, s * 0.22);
+        c.beginPath();
+        c.moveTo(0, s * 0.88);
+        c.lineTo(0, -s * 0.78);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, -s * 1.18);
+        c.lineTo(-s * 0.34, -s * 0.62);
+        c.lineTo(s * 0.34, -s * 0.62);
         c.closePath();
         c.fill();
-        c.stroke();
-        if (!flash) {
-          c.fillStyle = dark;
-          c.beginPath();
-          c.moveTo(4.2, 27.5);
-          c.lineTo(7.4, 18.2);
-          c.lineTo(10.2, 27.5);
-          c.closePath();
-          c.fill();
-        }
-
-        // Pointed back-hooded ranger head
-        c.fillStyle = main;
+        c.lineWidth = Math.max(1.05, s * 0.19);
         c.beginPath();
-        c.moveTo(2.2, 10.6);
-        c.bezierCurveTo(5.0, 7.6, 8.2, 5.6, 11.8, 6.4);
-        c.bezierCurveTo(15.2, 7.2, 16.4, 10.8, 15.6, 14.2);
-        c.bezierCurveTo(14.8, 16.8, 12.6, 17.6, 9.8, 17.0);
-        c.bezierCurveTo(7.2, 16.4, 6.2, 13.6, 2.2, 10.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        if (!flash) {
-          c.fillStyle = dark;
-          c.beginPath();
-          c.moveTo(10.4, 10.4);
-          c.bezierCurveTo(13.2, 10.4, 14.6, 12.0, 14.2, 14.4);
-          c.bezierCurveTo(12.4, 15.4, 10.4, 14.6, 10.0, 12.6);
-          c.closePath();
-          c.fill();
-        }
-
-        // Large curved wooden bow with clean spacing
-        c.strokeStyle = wood;
-        c.lineWidth = 3.2;
-        c.beginPath();
-        c.moveTo(19.8, 5.2);
-        c.bezierCurveTo(27.8 - pull * 0.4, 9.8, 27.8 - pull * 0.4, 22.2, 19.8, 26.8);
-        c.stroke();
-        c.strokeStyle = woodLight;
-        c.lineWidth = 1.3;
-        c.beginPath();
-        c.moveTo(20.6, 6.4);
-        c.bezierCurveTo(26.6 - pull * 0.4, 10.6, 26.6 - pull * 0.4, 21.4, 20.6, 25.6);
-        c.stroke();
-
-        // Drawn bowstring (subtle "<" chevron) + wooden arrow + crisp team fletching + iron tip
-        c.strokeStyle = iron;
-        c.lineWidth = 1.15;
-        c.beginPath();
-        c.moveTo(19.6, 6.0);
-        c.lineTo(16.8 - pull, 15.8);
-        c.lineTo(19.6, 26.0);
-        c.stroke();
-
-        c.strokeStyle = wood;
-        c.lineWidth = 2.1;
-        c.beginPath();
-        c.moveTo(15.0 - pull, 16.0);
-        c.lineTo(27.2 - pull, 14.6);
-        c.stroke();
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(13.6 - pull, 13.6);
-        c.lineTo(17.4 - pull, 15.7);
-        c.lineTo(14.2 - pull, 18.4);
-        c.lineTo(15.2 - pull, 16.0);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        c.fillStyle = iron;
-        c.strokeStyle = ironLight;
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(25.4 - pull, 12.0);
-        c.lineTo(30.6 - pull, 14.2);
-        c.lineTo(25.8 - pull, 17.0);
-        c.closePath();
-        c.fill();
+        c.moveTo(-s * 0.28, s * 0.94);
+        c.lineTo(0, s * 0.62);
+        c.lineTo(s * 0.28, s * 0.94);
         c.stroke();
         break;
       }
 
       case "cavalry": {
-        // Side-profile galloping horse + knight rider + iron lance with team pennant
-        c.save();
-        c.translate(16, 16);
-        c.scale(faceSign, 1);
-        c.translate(-16, -16);
-
-        const stride = u.isPreview ? 0 : Math.sin(u.walkPhase * 1.4) * 2.2;
-
-        // Tail
-        c.fillStyle = woodDark;
+        c.translate(-s * 0.04, s * 0.06);
         c.beginPath();
-        c.moveTo(6.4, 19.2);
-        c.bezierCurveTo(3.4, 18.6, 1.8, 21.2, 2.8, 24.4);
-        c.bezierCurveTo(4.4, 22.8, 5.8, 22.0, 7.4, 20.8);
+        c.moveTo(-s * 0.60, s * 0.88);
+        c.lineTo(s * 0.58, s * 0.88);
+        c.lineTo(s * 0.42, s * 0.46);
+        c.lineTo(s * 0.08, s * 0.08);
+        c.quadraticCurveTo(s * 0.48, -s * 0.02, s * 0.70, -s * 0.18);
+        c.quadraticCurveTo(s * 0.84, -s * 0.38, s * 0.56, -s * 0.64);
+        c.lineTo(s * 0.14, -s * 0.88);
+        c.lineTo(-s * 0.08, -s * 1.12);
+        c.lineTo(-s * 0.16, -s * 0.76);
+        c.quadraticCurveTo(-s * 0.68, -s * 0.48, -s * 0.54, s * 0.26);
         c.closePath();
         c.fill();
-
-        // 4 tapered galloping legs (thick thigh -> narrow hoof)
-        c.fillStyle = wood;
-        c.beginPath();
-        c.moveTo(7.6, 20.6); c.lineTo(10.2, 21.4); c.lineTo(6.4 - stride, 27.6); c.lineTo(4.6 - stride, 27.0);
-        c.closePath(); c.fill();
-        c.beginPath();
-        c.moveTo(10.4, 21.4); c.lineTo(12.8, 21.8); c.lineTo(11.4 + stride * 0.5, 28.4); c.lineTo(9.6 + stride * 0.5, 28.2);
-        c.closePath(); c.fill();
-        c.fillStyle = woodLight;
-        c.beginPath();
-        c.moveTo(16.2, 20.8); c.lineTo(18.8, 20.4); c.lineTo(22.0 + stride, 27.0); c.lineTo(20.2 + stride, 27.6);
-        c.closePath(); c.fill();
-        c.fillStyle = wood;
-        c.beginPath();
-        c.moveTo(18.6, 19.8); c.lineTo(21.0, 19.0); c.lineTo(25.6 + stride * 0.6, 23.6); c.lineTo(24.2 + stride * 0.6, 24.8);
-        c.closePath(); c.fill();
-        // Hooves
-        c.fillStyle = "#4E3120";
-        for (const [hx, hy] of [
-          [5.4 - stride, 27.4],
-          [10.4 + stride * 0.5, 28.3],
-          [21.2 + stride, 27.3],
-          [25.0 + stride * 0.6, 24.2]
-        ]) {
-          c.beginPath(); c.arc(hx, hy, 1.1, 0, Math.PI * 2); c.fill();
-        }
-
-        // Horse body, graceful neck, pointed ear & clear unobstructed muzzle
-        c.fillStyle = woodLight;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.moveTo(6.2, 19.2);
-        c.bezierCurveTo(6.4, 15.8, 10.6, 15.4, 15.8, 16.0);
-        c.bezierCurveTo(18.2, 13.6, 19.8, 9.8, 21.8, 8.2);
-        c.lineTo(22.8, 5.2);
-        c.lineTo(24.3, 7.6);
-        c.bezierCurveTo(26.2, 8.2, 27.6, 10.4, 28.4, 12.6);
-        c.bezierCurveTo(28.6, 13.8, 27.0, 14.8, 25.4, 14.2);
-        c.lineTo(23.4, 13.4);
-        c.bezierCurveTo(22.4, 16.2, 21.8, 19.6, 19.6, 21.6);
-        c.bezierCurveTo(16.6, 23.2, 9.8, 23.6, 6.2, 19.2);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        // Mane
-        c.fillStyle = woodDark;
-        c.beginPath();
-        c.moveTo(17.2, 15.2);
-        c.bezierCurveTo(18.4, 12.4, 19.8, 9.8, 21.2, 8.6);
-        c.bezierCurveTo(20.0, 11.4, 19.4, 13.6, 18.8, 15.4);
-        c.closePath();
-        c.fill();
-
-        // Saddle cloth
-        c.fillStyle = main;
-        c.beginPath();
-        c.moveTo(9.8, 16.0); c.lineTo(16.6, 16.0); c.lineTo(16.2, 20.6); c.lineTo(10.2, 20.6);
-        c.closePath(); c.fill();
-
-        // Knight rider matching infantry (shoulders + crested helm + T-visor)
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.15;
-        c.beginPath();
-        c.moveTo(9.2, 16.2);
-        c.bezierCurveTo(9.2, 11.6, 10.8, 10.0, 13.4, 10.0);
-        c.bezierCurveTo(16.0, 10.0, 17.6, 11.6, 17.6, 16.2);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        c.fillStyle = dark;
-        c.beginPath();
-        c.moveTo(12.4, 4.2);
-        c.bezierCurveTo(11.8, 2.2, 14.6, 1.8, 15.2, 4.0);
-        c.lineTo(13.4, 4.8);
-        c.closePath();
-        c.fill();
-
-        c.fillStyle = main;
-        c.beginPath();
-        c.moveTo(10.2, 8.6);
-        c.bezierCurveTo(10.2, 5.2, 11.6, 4.2, 13.4, 4.2);
-        c.bezierCurveTo(15.2, 4.2, 16.6, 5.2, 16.6, 8.6);
-        c.bezierCurveTo(16.6, 10.2, 15.2, 11.2, 13.4, 11.2);
-        c.bezierCurveTo(11.6, 11.2, 10.2, 10.2, 10.2, 8.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        if (!flash) {
-          c.strokeStyle = dark;
-          c.lineWidth = 1.2;
-          c.beginPath();
-          c.moveTo(11.6, 7.8); c.lineTo(15.2, 7.8);
-          c.moveTo(13.4, 7.8); c.lineTo(13.4, 10.2);
-          c.stroke();
-        }
-
-        // Lance held low across rider's waist -> forward-up clear of horse head & muzzle
-        c.strokeStyle = wood;
-        c.lineWidth = 2.0;
-        c.beginPath();
-        c.moveTo(7.4, 18.6);
-        c.lineTo(26.4, 15.8);
-        c.stroke();
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 0.65;
-        c.beginPath();
-        c.moveTo(25.4, 16.2); c.lineTo(23.0, 20.6); c.lineTo(22.0, 16.8);
-        c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = iron;
-        c.strokeStyle = ironLight;
-        c.lineWidth = 0.6;
-        c.beginPath();
-        c.moveTo(25.6, 14.0); c.lineTo(31.2, 15.0); c.lineTo(26.0, 17.8);
-        c.closePath(); c.fill(); c.stroke();
-        c.restore();
         break;
       }
 
       case "mage": {
-        // Flowing robe
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.3;
         c.beginPath();
-        c.moveTo(5.6, 28);
-        c.bezierCurveTo(6.4, 20.8, 9.2, 17.2, 12.8, 17.2);
-        c.bezierCurveTo(16.4, 17.2, 19.2, 20.8, 20.2, 28);
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 4) * i - Math.PI / 2;
+          const rad = i % 2 === 0 ? s * 1.04 : s * 0.34;
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
         c.closePath();
         c.fill();
-        c.stroke();
-
-        if (!flash) {
-          c.fillStyle = dark;
-          c.beginPath();
-          c.moveTo(12.8, 17.2);
-          c.bezierCurveTo(16.4, 17.2, 19.2, 20.8, 20.2, 28);
-          c.lineTo(14.8, 28);
-          c.closePath();
-          c.fill();
-        }
-
-        // Shadowed collar under wide brim
-        c.fillStyle = dark;
         c.beginPath();
-        c.ellipse(12.8, 16.6, 3.4, 2.6, 0, 0, Math.PI * 2);
+        c.arc(s * 0.74, -s * 0.70, Math.max(1.0, s * 0.18), 0, Math.PI * 2);
         c.fill();
-
-        // Bent pointed wizard hat + brim + gold band
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.ellipse(12.8, 14.8, 9.2, 2.7, 0, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-        c.beginPath();
-        c.moveTo(6.6, 14.4);
-        c.bezierCurveTo(8.2, 9.4, 9.8, 6.4, 13.6, 3.6);
-        c.bezierCurveTo(15.2, 2.4, 16.4, 3.4, 14.8, 5.2);
-        c.bezierCurveTo(13.8, 6.4, 14.8, 9.4, 18.6, 14.4);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        if (!flash) {
-          c.strokeStyle = gold;
-          c.lineWidth = 2.1;
-          c.beginPath();
-          c.moveTo(8.6, 12.2);
-          c.quadraticCurveTo(12.8, 11.2, 16.8, 12.2);
-          c.stroke();
-        }
-
-        // Long wooden staff + floating gold star
-        c.strokeStyle = wood;
-        c.lineWidth = 2.6;
-        c.beginPath();
-        c.moveTo(24.8, 27.8);
-        c.lineTo(24.8, 10.2);
-        c.stroke();
-        c.strokeStyle = woodLight;
-        c.lineWidth = 1.0;
-        c.beginPath();
-        c.moveTo(24.2, 26.5);
-        c.lineTo(24.2, 11.0);
-        c.stroke();
-        c.save();
-        c.translate(24.8, 8.4 + Math.sin(u.walkPhase * 2) * 1.1);
-        c.fillStyle = gold;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 0.9;
-        drawStar(c, 5.8, 2.4, 5);
-        c.fill();
-        c.stroke();
-        c.fillStyle = paperEdge;
-        c.beginPath();
-        c.arc(0, 0, 1.8, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
         break;
       }
 
       case "catapult": {
-        // Side-profile wooden catapult A-frame + throwing arm + boulder + 2 spoked wheels
-        c.save();
-        c.translate(16, 16);
-        c.scale(faceSign, 1);
-        c.translate(-16, -16);
-
-        const charge = (u.chargeRatio || 0);
-        const recoil = (u.armRecoil || 0);
-        const armTipX = 7.6 - charge * 2.2 + recoil * 18.0;
-        const armTipY = 10.8 + charge * 2.8 - recoil * 4.5;
-
-        // A-frame support
-        c.strokeStyle = wood;
-        c.lineWidth = 2.8;
+        c.translate(0, s * 0.12);
+        c.lineWidth = Math.max(1.4, s * 0.26);
         c.beginPath();
-        c.moveTo(15.8, 21.0);
-        c.lineTo(21.4, 10.4);
-        c.lineTo(24.6, 21.0);
+        c.moveTo(-s * 0.86, s * 0.32);
+        c.lineTo(s * 0.86, s * 0.32);
         c.stroke();
-
-        // Throwing arm
-        c.strokeStyle = wood;
-        c.lineWidth = 3.2;
+        c.lineWidth = Math.max(1.5, s * 0.28);
         c.beginPath();
-        c.moveTo(20.4, 21.0);
-        c.lineTo(armTipX, armTipY);
+        c.moveTo(s * 0.32, s * 0.30);
+        c.lineTo(-s * 0.54, -s * 0.66);
         c.stroke();
-        c.strokeStyle = woodLight;
-        c.lineWidth = 1.2;
         c.beginPath();
-        c.moveTo(20.0, 20.4);
-        c.lineTo(armTipX + 0.4, armTipY);
-        c.stroke();
-
-        // Cup + dark slate boulder (hidden immediately after whip recoil)
-        c.strokeStyle = wood;
-        c.lineWidth = 2.4;
-        c.beginPath();
-        c.moveTo(armTipX - 3.6, armTipY + 0.6);
-        c.quadraticCurveTo(armTipX, armTipY + 3.4, armTipX + 3.2, armTipY - 0.2);
-        c.stroke();
-        if (recoil < 0.25) {
-          c.fillStyle = iron;
-          c.strokeStyle = paperEdge;
-          c.lineWidth = 1.2;
-          c.beginPath();
-          c.arc(armTipX - 0.2, armTipY - 2.6, 4.0, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-          c.fillStyle = ironLight;
-          c.beginPath();
-          c.arc(armTipX - 1.4, armTipY - 4.0, 1.4, 0, Math.PI * 2);
-          c.fill();
-        }
-
-        // Long horizontal wooden chassis + team banner plate
-        c.fillStyle = woodLight;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.2;
-        roundRectPath(c, 3.8, 19.6, 24.2, 4.8, 2.0);
+        c.arc(-s * 0.62, -s * 0.82, Math.max(1.6, s * 0.32), 0, Math.PI * 2);
         c.fill();
-        c.stroke();
-        c.fillStyle = main;
-        roundRectPath(c, 11.2, 19.8, 9.6, 4.4, 1.0);
+        c.beginPath();
+        c.arc(-s * 0.52, s * 0.62, Math.max(1.6, s * 0.29), 0, Math.PI * 2);
+        c.arc(s * 0.52, s * 0.62, Math.max(1.6, s * 0.29), 0, Math.PI * 2);
         c.fill();
-
-        // Two spoked side-profile wooden wheels
-        for (const wx of [9.2, 23.4]) {
-          c.fillStyle = wood;
-          c.strokeStyle = paperEdge;
-          c.lineWidth = 1.3;
-          c.beginPath();
-          c.arc(wx, 24.4, 4.6, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-          c.fillStyle = COLORS.paperBg;
-          c.beginPath();
-          c.arc(wx, 24.4, 2.6, 0, Math.PI * 2);
-          c.fill();
-          c.strokeStyle = wood;
-          c.lineWidth = 1.2;
-          c.beginPath();
-          c.moveTo(wx, 21.8);
-          c.lineTo(wx, 27.0);
-          c.moveTo(wx - 2.6, 24.4);
-          c.lineTo(wx + 2.6, 24.4);
-          c.stroke();
-          c.fillStyle = iron;
-          c.beginPath();
-          c.arc(wx, 24.4, 1.2, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.restore();
         break;
       }
 
       case "dragon": {
-        // Diagonal side-view dragon: scalloped bat wings, S-curved neck, horned head, spear tail
-        c.save();
-        c.translate(16, 16);
-        c.scale(faceSign, 1);
-        c.translate(-16, -16);
-
-        const wingLift = Math.sin(u.walkPhase * 2.5) * 3.4;
-
-        // Far mighty bat wing
-        c.fillStyle = dark;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.0;
+        // Roaring dragon head matching data.js SVG: 2 thick swept horns + open jaw + dorsal neck spikes
+        const dScale = (r * 2.0) / 36;
+        c.scale(dScale, dScale);
+        c.translate(-18, -16.8);
         c.beginPath();
-        c.moveTo(12.4, 15.6);
-        c.lineTo(4.6, 3.0 + wingLift);
-        c.lineTo(10.2, 8.2 + wingLift * 0.65);
-        c.lineTo(12.8, 4.2 + wingLift * 0.8);
-        c.lineTo(15.8, 10.4 + wingLift * 0.45);
-        c.lineTo(19.4, 7.6 + wingLift * 0.5);
-        c.lineTo(17.6, 15.8);
+        c.moveTo(11.6, 23.2);
+        c.quadraticCurveTo(11.4, 19.4, 12.6, 17.4);
+        c.lineTo(10.6, 16.4);
+        c.lineTo(13.4, 15.2);
+        c.lineTo(11.8, 13.8);
+        c.lineTo(14.8, 13.2);
+        c.lineTo(11.4, 9.2);   // rear horn
+        c.lineTo(15.6, 11.4);
+        c.lineTo(14.2, 8.2);   // front horn
+        c.lineTo(18.2, 11.2);
+        c.lineTo(20.0, 12.2);
+        c.lineTo(25.6, 13.6);  // upper snout
+        c.lineTo(21.4, 16.2);  // open mouth notch
+        c.lineTo(25.0, 18.6);  // lower jaw
+        c.lineTo(19.6, 18.8);
+        c.quadraticCurveTo(18.8, 21.4, 17.0, 23.6);
         c.closePath();
         c.fill();
-        c.stroke();
-
-        // Stout majestic dragon body, thick chest, open-jaw head, twin horns & spear-tipped tail
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.15;
-        c.beginPath();
-        c.moveTo(2.2, 26.2);
-        c.lineTo(4.4, 22.8);
-        c.lineTo(6.2, 24.4);
-        c.lineTo(7.6, 25.0);
-        c.bezierCurveTo(9.6, 23.6, 10.2, 20.6, 11.8, 18.2);
-        c.bezierCurveTo(13.8, 15.0, 17.6, 14.0, 20.4, 13.8);
-        c.bezierCurveTo(21.8, 12.2, 22.2, 10.2, 23.4, 9.0);
-        c.lineTo(21.2, 4.4);
-        c.lineTo(24.2, 7.8);
-        c.lineTo(25.6, 4.8);
-        c.lineTo(26.0, 8.2);
-        c.lineTo(30.6, 9.4);
-        c.lineTo(27.6, 11.4);
-        c.lineTo(30.0, 13.0);
-        c.lineTo(25.2, 13.0);
-        c.bezierCurveTo(24.6, 15.0, 24.0, 17.6, 22.0, 20.4);
-        c.bezierCurveTo(19.8, 23.6, 15.0, 25.0, 10.2, 26.0);
-        c.lineTo(7.2, 26.8);
-        c.lineTo(5.2, 28.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-
-        // Chest/belly shading + open-jaw glowing mouth
-        if (!flash) {
-          c.fillStyle = dark;
-          c.globalAlpha = 0.45;
-          c.beginPath();
-          c.moveTo(14.2, 23.8);
-          c.bezierCurveTo(18.2, 22.6, 21.4, 20.2, 22.8, 16.6);
-          c.bezierCurveTo(20.8, 18.2, 17.4, 20.4, 13.4, 22.2);
-          c.closePath();
-          c.fill();
-          c.globalAlpha = 1;
-
-          c.fillStyle = goldLight;
-          c.beginPath();
-          c.moveTo(26.6, 11.2);
-          c.lineTo(29.6, 11.2);
-          c.lineTo(27.6, 12.4);
-          c.closePath();
-          c.fill();
-        }
-
-        // Powerful broad foreground bat wing with scalloped membrane & rib lines
-        c.fillStyle = main;
-        c.strokeStyle = paperEdge;
-        c.lineWidth = 1.1;
-        c.beginPath();
-        c.moveTo(13.6, 18.6);
-        c.lineTo(5.6, 7.8 - wingLift * 0.8);
-        c.lineTo(10.8, 11.4 - wingLift * 0.55);
-        c.lineTo(13.4, 7.6 - wingLift * 0.65);
-        c.lineTo(16.8, 13.2 - wingLift * 0.35);
-        c.lineTo(19.6, 10.8 - wingLift * 0.4);
-        c.lineTo(19.0, 19.0);
-        c.quadraticCurveTo(16.2, 18.0, 13.6, 18.6);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        if (!flash) {
-          c.strokeStyle = dark;
-          c.lineWidth = 1.05;
-          c.beginPath();
-          c.moveTo(6.4, 8.6 - wingLift * 0.72);
-          c.lineTo(15.2, 17.2);
-          c.moveTo(13.4, 8.6 - wingLift * 0.55);
-          c.lineTo(16.4, 17.4);
-          c.stroke();
-
-          c.fillStyle = goldLight;
-          c.beginPath();
-          c.arc(25.6, 9.8, 1.25, 0, Math.PI * 2);
-          c.fill();
-        }
-        // Glowing breath telegraph right before firing
-        if (!u.isPreview && (u.chargeRatio || 0) > 0.52) {
-          const glowP = (u.chargeRatio - 0.52) / 0.48;
-          c.fillStyle = u.team === "p1"
-            ? "rgba(120, 210, 255, " + (0.4 + glowP * 0.55) + ")"
-            : "rgba(255, 226, 122, " + (0.4 + glowP * 0.55) + ")";
-          c.beginPath();
-          c.arc(30.4, 11.4, 2.2 + glowP * 3.4, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.restore();
         break;
       }
     }
+    c.restore();
+  }
+
+  function drawUnitShape(c, u) {
+    const pal = u.team === "p1" ? COLORS.blue : COLORS.red;
+    const flash = u.flash > 0;
+    const isDragon = u.type === "dragon";
+    const isShield = u.type === "shield";
+    const isCatapult = u.type === "catapult";
+    const isCavalry = u.type === "cavalry";
+    const isRanged = u.type === "archer" || u.type === "mage" || isCatapult;
+    const dir = u.dir || (u.team === "p1" ? -1 : 1);
+
+    let baseR;
+    if (u.isPreview) {
+      if (isDragon) baseR = 14.8;
+      else if (isCatapult) baseR = 17.0;
+      else if (u.previewCount === 2) baseR = 10.9;
+      else if (isCavalry) baseR = 9.5;
+      else baseR = 9.1;
+    } else {
+      if (isDragon) baseR = 18.2;
+      else if (isCatapult) baseR = 15.6;
+      else if (u.type === "mage") baseR = 12.2;
+      else if (isShield) baseR = 12.0;
+      else if (isCavalry) baseR = 11.8;
+      else baseR = 11.0;
+    }
+
+    const recoil = u.armRecoil || 0;
+    const charge = u.chargeRatio || 0;
+    let scaleX = u.scale || 1;
+    let scaleY = u.scale || 1;
+    let bob = 0;
+    let tilt = 0;
+    let offsetY = 0;
+    let flapShift = 0;
+
+    if (!u.isPreview) {
+      if (isDragon) {
+        bob = 2.6 + Math.sin(u.walkPhase * 2.1) * 2.4;
+        tilt = Math.sin(u.walkPhase * 1.1) * 0.055;
+        flapShift = Math.sin(u.walkPhase * 2.4) * 2.2;
+        if (recoil > 0) {
+          offsetY += dir * Math.sin(recoil * Math.PI) * 3.0;
+          scaleX *= 1 + recoil * 0.07;
+          scaleY *= 1 + recoil * 0.07;
+        }
+      } else {
+        bob = Math.abs(Math.sin(u.walkPhase)) * 1.9;
+        tilt = Math.sin(u.walkPhase) * (isCavalry ? 0.11 : 0.08);
+        if (isRanged) {
+          // Anticipation pull-back / sink then crisp release pop
+          offsetY -= dir * charge * (isCatapult ? 3.4 : 2.0);
+          scaleX *= 1 + charge * 0.04;
+          scaleY *= 1 - charge * 0.05;
+          if (recoil > 0) {
+            offsetY += dir * recoil * (isCatapult ? 4.2 : 2.6);
+            scaleX *= 1 + recoil * 0.11;
+            scaleY *= 1 + recoil * 0.11;
+          }
+        } else {
+          // Melee lunge forward & bump tilt
+          if (recoil > 0) {
+            const kick = Math.sin(recoil * Math.PI);
+            offsetY += dir * kick * (isCavalry ? 6.2 : 4.2);
+            tilt += recoil * (u.team === "p1" ? 0.13 : -0.13);
+            scaleX *= 1 + recoil * 0.08;
+            scaleY *= 1 + recoil * 0.08;
+          }
+        }
+      }
+    }
+
+    const thick = Math.max(2.1, baseR * (isShield ? 0.28 : isDragon ? 0.24 : 0.21));
+    const rimWidth = Math.max(1.15, baseR * (isDragon ? 0.125 : 0.10));
+    const faceFill = flash ? "#FFFFFF" : pal.main;
+    const sideFill = flash ? "#FFFFFF" : (isDragon ? COLORS.goldDark : pal.dark);
+    const rimStroke = isDragon ? COLORS.gold : COLORS.paperWhite;
+
+    c.save();
+    c.translate(u.x, u.y + offsetY);
+
+    // Subtle cavalry speed chevron wash behind diamond token
+    if (isCavalry && !u.isPreview) {
+      c.save();
+      c.rotate(dir < 0 ? 0 : Math.PI);
+      c.fillStyle = pal.soft;
+      c.beginPath();
+      c.moveTo(0, baseR * 0.5);
+      c.lineTo(-baseR * 0.72, baseR * 1.55);
+      c.lineTo(0, baseR * 1.15);
+      c.lineTo(baseR * 0.72, baseR * 1.55);
+      c.closePath();
+      c.fill();
+      c.restore();
+    }
+
+    // 1. Soft ground shadow (farther below for floating dragon medallion)
+    const shY = isDragon ? (thick + baseR * 0.52 + bob * 0.35) : (thick + baseR * 0.14);
+    c.fillStyle = isDragon ? "rgba(44, 48, 57, 0.21)" : "rgba(44, 48, 57, 0.16)";
+    c.beginPath();
+    c.ellipse(0, shY, baseR * (isDragon ? 1.00 : 0.90) * scaleX, baseR * (isDragon ? 0.35 : 0.42), 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Move up by bob / hover height & apply tilt + squash/stretch
+    c.translate(0, -bob);
+    if (tilt) c.rotate(tilt);
+    c.scale(scaleX, scaleY);
+
+    // 2. Dragon breath charge glow behind brass medallion rim
+    if (isDragon && !u.isPreview && charge > 0.52) {
+      const glowP = (charge - 0.52) / 0.48;
+      c.fillStyle = u.team === "p1"
+        ? "rgba(120, 198, 255, " + (0.28 + glowP * 0.45) + ")"
+        : "rgba(255, 214, 102, " + (0.28 + glowP * 0.45) + ")";
+      c.beginPath();
+      c.arc(0, 0, baseR * (1.22 + glowP * 0.16), 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // 3. Dragon wing tabs side + top face behind medallion
+    if (isDragon) {
+      const wingSide = flash ? "#FFFFFF" : COLORS.goldDark;
+      const wingTop = flash ? "#FFFFFF" : pal.main;
+      drawDragonWingTabs(c, baseR, wingSide, COLORS.gold, thick * 0.72, flapShift);
+      drawDragonWingTabs(c, baseR, wingTop, COLORS.gold, 0, flapShift);
+    }
+
+    // 4. Extruded bottom cardboard/wood side thickness
+    c.save();
+    c.translate(0, thick);
+    traceTokenShape(c, u.type, baseR, dir);
+    c.fillStyle = sideFill;
+    c.fill();
+    c.restore();
+
+    // 5. Main top enamel face
+    traceTokenShape(c, u.type, baseR, dir);
+    c.fillStyle = faceFill;
+    c.fill();
+
+    // Subtle top bevel sheen
+    if (!flash) {
+      c.save();
+      traceTokenShape(c, u.type, baseR * 0.87, dir);
+      c.fillStyle = "rgba(249, 245, 236, 0.22)";
+      c.globalAlpha = 0.36;
+      c.fill();
+      c.restore();
+    }
+
+    // Outer rim (brass gold on dragon medallion, thick paper white on others)
+    traceTokenShape(c, u.type, baseR, dir);
+    c.strokeStyle = rimStroke;
+    c.lineWidth = rimWidth;
+    c.lineJoin = "round";
+    c.stroke();
+
+    // Inner brass ring on dragon medallion
+    if (isDragon && !flash) {
+      c.beginPath();
+      c.arc(0, 0, baseR * 0.84, 0, Math.PI * 2);
+      c.strokeStyle = "rgba(232, 195, 103, 0.60)";
+      c.lineWidth = Math.max(0.85, baseR * 0.045);
+      c.stroke();
+    }
+
+    // 6. Crisp single-color emblem
+    drawTokenEmblem(c, u.type, isDragon ? baseR * 1.05 : baseR, flash ? pal.main : COLORS.paperWhite);
 
     c.restore();
 
     // Slim damage HP bar only when hurt
     if (!u.isPreview && u.hpRatio != null && u.hpRatio < 0.999 && u.hpRatio > 0) {
-      const bw = u.type === "dragon" ? 30 : 18;
-      const by = u.y - (u.type === "dragon" ? 26 : 16);
-      c.fillStyle = "rgba(44, 48, 58, 0.14)";
+      const bw = isDragon ? 32 : 20;
+      const by = u.y - (isDragon ? 28 : isCatapult ? 23 : 18);
+      c.fillStyle = "rgba(44, 48, 57, 0.16)";
       roundRectPath(c, u.x - bw * 0.5, by, bw, 2.8, 1.4);
       c.fill();
       c.fillStyle = pal.main;
@@ -2418,11 +2076,11 @@
       // Subtle synergy indicator ring under buffed battle units
       if (u.synergies && (u.synergies.shieldWall || u.synergies.supportFire || u.synergies.cavCharge)) {
         ctx.save();
-        ctx.strokeStyle = u.synergies.cavCharge ? "rgba(242, 183, 5, 0.55)"
-          : u.team === "p1" ? "rgba(42, 106, 228, 0.42)" : "rgba(224, 82, 82, 0.42)";
+        ctx.strokeStyle = u.synergies.cavCharge ? "rgba(216, 159, 34, 0.60)"
+          : u.team === "p1" ? "rgba(47, 94, 158, 0.45)" : "rgba(194, 75, 69, 0.45)";
         ctx.lineWidth = u.synergies.shieldWall ? 2.2 : 1.5;
         ctx.beginPath();
-        ctx.ellipse(u.x, u.y + 4, u.radius + 3.5, u.radius * 0.52 + 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(u.x, u.y + 6, u.radius + 4.5, u.radius * 0.50 + 2.4, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -2479,7 +2137,7 @@
         scale: u.spawnScale || 1,
         walkPhase: u.walkPhase,
         flash: u.flash,
-        armRecoil: 0,
+        armRecoil: u.armRecoil || 0,
         chargeRatio: u.chargeRatio || 0,
         hpRatio: u.hp / u.maxHp,
         isPreview: false

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#F3EFE6"/>
-  <g stroke="#E4DED2" stroke-width="5" opacity="0.85">
+  <rect width="512" height="512" fill="#EFE7D8"/>
+  <g stroke="#E2D8C7" stroke-width="5" opacity="0.65">
     <line x1="128" y1="0" x2="128" y2="512"/>
     <line x1="256" y1="0" x2="256" y2="512"/>
     <line x1="384" y1="0" x2="384" y2="512"/>
@@ -9,27 +9,27 @@
     <line x1="0" y1="384" x2="512" y2="384"/>
   </g>
   <!-- Subtle river divider -->
-  <path d="M-20 256 C 140 232, 372 280, 532 256" fill="none" stroke="#D7E3EA" stroke-width="54" stroke-linecap="round"/>
+  <path d="M-20 256 C 140 232, 372 280, 532 256" fill="none" stroke="#B4CAD8" stroke-width="54" stroke-linecap="round"/>
   <!-- Red diamond fortress (left-top) -->
   <g transform="translate(178 268) rotate(45)">
-    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#242933" opacity="0.10"/>
+    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#2C3039" opacity="0.12"/>
   </g>
   <g transform="translate(178 256) rotate(45)">
-    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#E05252"/>
-    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#C24B45"/>
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#F9F5EC" opacity="0.28"/>
   </g>
   <!-- Blue diamond fortress (right-bottom) -->
   <g transform="translate(334 268) rotate(45)">
-    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#242933" opacity="0.10"/>
+    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#2C3039" opacity="0.12"/>
   </g>
   <g transform="translate(334 256) rotate(45)">
-    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#2A6AE4"/>
-    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#FFFFFF" opacity="0.28"/>
+    <rect x="-82" y="-82" width="164" height="164" rx="44" fill="#2F5E9E"/>
+    <rect x="-34" y="-34" width="68" height="68" rx="18" fill="#F9F5EC" opacity="0.28"/>
   </g>
-  <!-- Center Gold Coin Node -->
-  <circle cx="256" cy="264" r="68" fill="#242933" opacity="0.12"/>
-  <circle cx="256" cy="256" r="70" fill="#FFFFFF"/>
-  <circle cx="256" cy="256" r="56" fill="#F2B705"/>
-  <circle cx="256" cy="256" r="39" fill="none" stroke="#FFFFFF" stroke-width="8" opacity="0.5"/>
-  <circle cx="256" cy="256" r="16" fill="#C79200"/>
+  <!-- Center Brass Coin Node -->
+  <circle cx="256" cy="264" r="68" fill="#2C3039" opacity="0.14"/>
+  <circle cx="256" cy="256" r="70" fill="#F9F5EC"/>
+  <circle cx="256" cy="256" r="56" fill="#D89F22"/>
+  <circle cx="256" cy="256" r="39" fill="none" stroke="#F9F5EC" stroke-width="8" opacity="0.5"/>
+  <circle cx="256" cy="256" r="16" fill="#A67511"/>
 </svg>

@@ -685,7 +685,7 @@
     const L = Renderer.getLayout();
     const c = team === "p1" ? L.p1Castle : L.p2Castle;
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
-    const palette = [pal.main, pal.dark, "#FFFDF8", COLORS.gold, "#9AA3B2"];
+    const palette = [pal.main, pal.dark, COLORS.paperWhite, COLORS.gold, "#9AA3B2"];
     for (let i = 0; i < 34; i++) {
       const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.45;
       const spd = 65 + Math.random() * 190;
@@ -1271,7 +1271,7 @@
   }
 
   function spawnAttack(u, targetX, targetY, targetUnit, enemyTeam, isDemo) {
-    if (u.type === "catapult") u.armRecoil = 1.0;
+    u.armRecoil = 1.0;
 
     if (!u.ranged) {
       // Crisp white melee slash arc toward target
