@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ペーパーシージ">
   <title>ペーパーシージ - Paper Siege</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=5">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=5">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=5">
-  <link rel="manifest" href="./manifest.json?v=5">
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=6">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=6">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=6">
+  <link rel="manifest" href="./manifest.json?v=6">
+  <link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
   <div class="ios-pwa-blur-fix" aria-hidden="true"></div>
@@ -153,6 +153,13 @@
             <button type="button" class="diff-pill" data-diff="hard">つよい</button>
           </div>
 
+          <div class="map-selector" role="radiogroup" aria-label="戦場マップ">
+            <button type="button" class="map-pill active" data-map="random">ランダム</button>
+            <button type="button" class="map-pill" data-map="three">3本橋</button>
+            <button type="button" class="map-pill" data-map="single">1本橋</button>
+            <button type="button" class="map-pill" data-map="twin">2本橋</button>
+          </div>
+
           <div class="title-footer">
             <button type="button" class="mini-icon-btn" id="btn-audio-title" aria-label="おと"></button>
           </div>
@@ -164,7 +171,31 @@
         <div class="result-card" id="result-card">
           <div class="result-crown" id="result-badge" aria-hidden="true"></div>
           <h2 class="result-title" id="result-title">青軍の勝ち！</h2>
-          <p class="result-stats" id="result-stats">R4 決着</p>
+          <p class="result-stats" id="result-stats">R4 決着 · 3本橋</p>
+
+          <div class="stats-board" aria-label="戦績">
+            <div class="stats-head">
+              <span class="stats-col-label"></span>
+              <span class="stats-team-chip chip-blue" id="stats-p1-name">1P</span>
+              <span class="stats-team-chip chip-red" id="stats-p2-name">CPU</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-key">連打</span>
+              <span class="stats-val" id="stats-p1-tap">0.0/秒</span>
+              <span class="stats-val" id="stats-p2-tap">0.0/秒</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-key">総稼ぎ</span>
+              <span class="stats-val" id="stats-p1-gold">0G</span>
+              <span class="stats-val" id="stats-p2-gold">0G</span>
+            </div>
+            <div class="stats-row stats-row-mvp">
+              <span class="stats-key">MVP</span>
+              <span class="stats-mvp chip-blue-text" id="stats-p1-mvp">—</span>
+              <span class="stats-mvp chip-red-text" id="stats-p2-mvp">—</span>
+            </div>
+          </div>
+
           <div class="result-actions">
             <button type="button" class="primary-btn" id="btn-rematch">もういちど</button>
             <button type="button" class="secondary-btn" id="btn-to-title">タイトルへ</button>
@@ -174,15 +205,15 @@
     </div>
   </div>
 
-  <script src="./js/data.js?v=5"></script>
-  <script src="./js/sound.js?v=5"></script>
-  <script src="./js/renderer.js?v=5"></script>
-  <script src="./js/engine.js?v=5"></script>
-  <script src="./js/ui.js?v=5"></script>
+  <script src="./js/data.js?v=6"></script>
+  <script src="./js/sound.js?v=6"></script>
+  <script src="./js/renderer.js?v=6"></script>
+  <script src="./js/engine.js?v=6"></script>
+  <script src="./js/ui.js?v=6"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=5").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=6").catch(function () {});
       });
     }
   </script>

@@ -85,12 +85,21 @@
     dom.btnStart2p = $("btn-start-2p");
     dom.btnStartCpu = $("btn-start-cpu");
     dom.diffButtons = Array.prototype.slice.call(document.querySelectorAll(".diff-pill"));
+    dom.mapButtons = Array.prototype.slice.call(document.querySelectorAll(".map-pill"));
 
     dom.resultScreen = $("result-screen");
     dom.resultCard = $("result-card");
     dom.resultBadge = $("result-badge");
     dom.resultTitle = $("result-title");
     dom.resultStats = $("result-stats");
+    dom.statsP1Name = $("stats-p1-name");
+    dom.statsP2Name = $("stats-p2-name");
+    dom.statsP1Tap = $("stats-p1-tap");
+    dom.statsP2Tap = $("stats-p2-tap");
+    dom.statsP1Gold = $("stats-p1-gold");
+    dom.statsP2Gold = $("stats-p2-gold");
+    dom.statsP1Mvp = $("stats-p1-mvp");
+    dom.statsP2Mvp = $("stats-p2-mvp");
     dom.btnRematch = $("btn-rematch");
     dom.btnToTitle = $("btn-to-title");
   }
@@ -326,12 +335,15 @@
       dom.intermissionNext.textContent = "つぎは R" + info.nextRound + " の 連打タイム！";
     }
 
-    // Difficulty pills
+    // Difficulty & map pills
     dom.diffButtons.forEach(function (b) {
       b.classList.toggle("active", b.dataset.diff === st.difficulty);
     });
+    dom.mapButtons.forEach(function (b) {
+      b.classList.toggle("active", b.dataset.map === (st.selectedMap || "random"));
+    });
 
-    // Result screen
+    // Result screen + match stats card
     if (st.phase === "result") {
       dom.resultCard.classList.remove("win-blue", "win-red", "win-draw");
       dom.resultBadge.classList.remove("win-red", "win-draw");
@@ -347,8 +359,27 @@
         dom.resultBadge.classList.add("win-draw");
         dom.resultTitle.textContent = "ひきわけ";
       }
-      dom.resultStats.textContent = "R" + st.round + " 決着 · 残HP " +
+      const summary = Engine.getMatchSummary ? Engine.getMatchSummary() : null;
+      const mapLabel = summary && summary.mapName ? (" · " + summary.mapName) : "";
+      dom.resultStats.textContent = "R" + st.round + " 決着" + mapLabel + " · 残HP " +
         Math.max(0, Math.round(p1.castleHp)) + " / " + Math.max(0, Math.round(p2.castleHp));
+
+      if (summary) {
+        dom.statsP1Name.textContent = "1P";
+        dom.statsP2Name.textContent = st.mode === "cpu" ? ("CPU " + CPU_CONFIG[st.difficulty].label) : "2P";
+        dom.statsP1Tap.textContent = summary.p1.tapRate.toFixed(1) + "/秒";
+        dom.statsP2Tap.textContent = summary.p2.tapRate.toFixed(1) + "/秒";
+        dom.statsP1Gold.innerHTML = summary.p1.goldEarned + "G" +
+          (summary.p1.flagGold > 0 ? '<span class="stats-sub">橋 +' + summary.p1.flagGold + "G</span>" : "");
+        dom.statsP2Gold.innerHTML = summary.p2.goldEarned + "G" +
+          (summary.p2.flagGold > 0 ? '<span class="stats-sub">橋 +' + summary.p2.flagGold + "G</span>" : "");
+        dom.statsP1Mvp.innerHTML = summary.p1.mvpSvg
+          ? summary.p1.mvpSvg + "<span>" + summary.p1.mvpName + "</span>"
+          : "—";
+        dom.statsP2Mvp.innerHTML = summary.p2.mvpSvg
+          ? summary.p2.mvpSvg + "<span>" + summary.p2.mvpName + "</span>"
+          : "—";
+      }
     }
 
     if (st.phase !== lastRenderedPhase) {
@@ -412,6 +443,15 @@
         Sound.unlock();
         Sound.playPlace();
         Engine.setDifficulty(btn.dataset.diff);
+      });
+    });
+
+    dom.mapButtons.forEach(function (btn) {
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        Sound.unlock();
+        Sound.playPlace();
+        Engine.setSelectedMap(btn.dataset.map);
       });
     });
 

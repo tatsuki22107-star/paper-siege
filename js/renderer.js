@@ -299,6 +299,27 @@
     return MAP_BY_ID[mapId] || MAPS[0];
   }
 
+  function drawRiverFlow(c, L, time) {
+    // Gentle white/pale-blue current streaks slowly drifting across the river
+    c.save();
+    c.lineCap = "round";
+    const streaks = 7;
+    for (let i = 0; i < streaks; i++) {
+      const speed = 18 + (i % 3) * 6;
+      const offset = ((time * speed + i * (L.width / streaks)) % (L.width + 64)) - 32;
+      const laneY = (i % 2 === 0 ? -4.2 : 4.2);
+      const y = getRiverYAt(L, Math.max(0, Math.min(1, offset / L.width))) + laneY;
+      const len = 18 + (i % 3) * 8;
+      c.strokeStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.52)" : "rgba(182, 206, 222, 0.45)";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(offset, y);
+      c.lineTo(offset + len, y);
+      c.stroke();
+    }
+    c.restore();
+  }
+
   function drawBridges(c, L, state) {
     const map = getMapDef(state.mapId);
     const bh = 38;
@@ -354,6 +375,8 @@
 
       c.save();
       c.translate(fx, fy);
+      const pop = Math.max(0.75, Math.min(1.5, fl.popScale || 1));
+      c.scale(pop, pop);
 
       // Base capture zone aura during battle
       if (state.phase === "battle") {
@@ -583,6 +606,30 @@
     c.restore();
   }
 
+  function drawSynergyPulses(c, state) {
+    if (!state.synergyPulses || state.synergyPulses.length === 0) return;
+    for (let i = 0; i < state.synergyPulses.length; i++) {
+      const sp = state.synergyPulses[i];
+      const p = Math.max(0, Math.min(1, sp.age / sp.maxAge));
+      const a = getCellCenter(sp.team, sp.r1, sp.c1);
+      const b = getCellCenter(sp.team, sp.r2, sp.c2);
+      const ease = 1 - Math.pow(1 - p, 2);
+      const px = a.x + (b.x - a.x) * ease;
+      const py = a.y + (b.y - a.y) * ease;
+      const col = sp.kind === "cavCharge" ? COLORS.gold : (sp.team === "p1" ? COLORS.blue.main : COLORS.red.main);
+      c.save();
+      c.globalAlpha = Math.max(0, 1 - Math.pow(p, 1.8));
+      c.fillStyle = "#FFFFFF";
+      c.strokeStyle = col;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.arc(px, py, 5.2 * (1 - p * 0.25), 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  }
+
   // ===== Flat Pictogram Castle (crenellated wall + twin triangular-roof towers + arch gate + waving flag) =====
   function drawCastle(c, rect, team, hpRatio, hitFlash, pulseScale, time) {
     const pal = team === "p1" ? COLORS.blue : COLORS.red;
@@ -691,13 +738,15 @@
     c.lineTo(poleX, poleBaseY - poleH);
     c.stroke();
 
-    const flagDrop = (1 - clamped) * 12;
+    const flagDrop = (1 - clamped) * 14;
     const flagY = poleBaseY - poleH + 1 + flagDrop;
-    const wave = Math.sin(time * 5.2 + (team === "p1" ? 0 : 1.7)) * 2.2;
+    const wave = Math.sin(time * 4.6 + (team === "p1" ? 0 : 1.7)) * 2.1 +
+                 Math.sin(time * 8.4 + (team === "p1" ? 0.8 : 2.5)) * 0.85;
+    const droop = clamped <= 0.5 ? 2.8 : 0;
     c.fillStyle = wallCol;
     c.beginPath();
     c.moveTo(poleX, flagY);
-    c.quadraticCurveTo(poleX + 9, flagY - 1 + wave, poleX + 18, flagY + 3 + wave * 0.6);
+    c.quadraticCurveTo(poleX + 9, flagY - 1 + wave + droop * 0.4, poleX + 18, flagY + 3 + wave * 0.65 + droop);
     c.lineTo(poleX, flagY + 9);
     c.closePath();
     c.fill();
@@ -1246,46 +1295,48 @@
       }
 
       case "archer": {
-        // Curved bow + string + feathered arrow pointing forward
+        // Curved bow + string + feathered arrow pointing forward (with draw anticipation)
+        const pull = (u.chargeRatio || 0) * 3.0;
         c.save();
         c.rotate(angle);
         c.strokeStyle = main;
         c.lineWidth = 2.6;
         c.lineCap = "round";
         c.beginPath();
-        c.arc(0, 3.2, 9.5, -Math.PI * 0.80, -Math.PI * 0.20);
+        c.arc(0, 3.2 + pull * 0.35, 9.5 - pull * 0.25, -Math.PI * 0.80, -Math.PI * 0.20);
         c.stroke();
 
-        // Bowstring
+        // Bowstring (pulls back softly right before release)
         c.strokeStyle = ink;
         c.lineWidth = 1.0;
         c.beginPath();
-        c.moveTo(-7.7, -2.5);
-        c.lineTo(7.7, -2.5);
+        c.moveTo(-7.7 + pull * 0.22, -2.5);
+        c.lineTo(0, -2.5 + pull);
+        c.lineTo(7.7 - pull * 0.22, -2.5);
         c.stroke();
 
         // Arrow shaft + tip + fletching
         c.strokeStyle = ink;
         c.lineWidth = 1.8;
         c.beginPath();
-        c.moveTo(0, 6.5);
-        c.lineTo(0, -8.5);
+        c.moveTo(0, 6.5 + pull);
+        c.lineTo(0, -8.5 + pull);
         c.stroke();
 
         c.fillStyle = main;
         c.beginPath();
-        c.moveTo(0, -11.5);
-        c.lineTo(-3.2, -6.5);
-        c.lineTo(3.2, -6.5);
+        c.moveTo(0, -11.5 + pull);
+        c.lineTo(-3.2, -6.5 + pull);
+        c.lineTo(3.2, -6.5 + pull);
         c.closePath();
         c.fill();
 
         c.strokeStyle = main;
         c.lineWidth = 1.5;
         c.beginPath();
-        c.moveTo(-2.8, 7.8);
-        c.lineTo(0, 4.5);
-        c.lineTo(2.8, 7.8);
+        c.moveTo(-2.8, 7.8 + pull);
+        c.lineTo(0, 4.5 + pull);
+        c.lineTo(2.8, 7.8 + pull);
         c.stroke();
         c.restore();
         break;
@@ -1376,22 +1427,28 @@
       }
 
       case "catapult": {
-        // Two clear wheels + body + throwing arm + boulder
-        const flex = (u.armRecoil || 0) * 8;
+        // Two clear wheels + body + throwing arm with charge-back anticipation & whip recoil
+        const charge = (u.chargeRatio || 0);
+        const recoil = (u.armRecoil || 0);
+        const armTipX = -5.5 - charge * 3.8 + recoil * 11.5;
+        const armTipY = -9.5 + charge * 4.5 + recoil * 2.5;
         c.strokeStyle = ink;
         c.lineWidth = 2.4;
         c.lineCap = "round";
         c.beginPath();
         c.moveTo(0, 3);
-        c.lineTo(-5.5, -9.5 + flex);
+        c.lineTo(armTipX, armTipY);
         c.stroke();
-        c.fillStyle = flash ? "#FFFFFF" : "#6B7280";
-        c.strokeStyle = ink;
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.arc(-5.5, -10 + flex, 3.6, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
+        // Hide loaded boulder right after firing until next wind-up begins
+        if (recoil < 0.25) {
+          c.fillStyle = flash ? "#FFFFFF" : "#6B7280";
+          c.strokeStyle = ink;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.arc(armTipX, armTipY - 0.5, 3.6, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        }
 
         // Cart chassis
         c.fillStyle = main;
@@ -1476,6 +1533,16 @@
           c.arc(0, -9.2, 1.9, 0, Math.PI * 2);
           c.fill();
         }
+        // Subtle glowing breath telegraph right before dragon breathes fire
+        if (!u.isPreview && (u.chargeRatio || 0) > 0.52) {
+          const glowP = (u.chargeRatio - 0.52) / 0.48;
+          c.fillStyle = u.team === "p1"
+            ? "rgba(120, 210, 255, " + (0.35 + glowP * 0.55) + ")"
+            : "rgba(255, 226, 122, " + (0.35 + glowP * 0.55) + ")";
+          c.beginPath();
+          c.arc(0, -15.2, 2.5 + glowP * 3.8, 0, Math.PI * 2);
+          c.fill();
+        }
         c.restore();
         break;
       }
@@ -1507,17 +1574,19 @@
       const dy = p.ty - p.sy;
       const ang = Math.atan2(dy, dx);
 
-      // Trail line
-      const prevT = Math.max(0, t - 0.24);
+      // Tapered luminous trail line
+      const prevT = Math.max(0, t - 0.28);
       const px = p.sx + dx * prevT;
       const py = p.sy + dy * prevT;
-      c.strokeStyle = "rgba(255,255,255,0.85)";
-      c.lineWidth = 2.6;
-      c.lineCap = "round";
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      c.fillStyle = "rgba(255, 255, 255, 0.72)";
       c.beginPath();
       c.moveTo(px, py);
-      c.lineTo(x, y);
-      c.stroke();
+      c.lineTo(x + nx * 2.2, y + ny * 2.2);
+      c.lineTo(x - nx * 2.2, y - ny * 2.2);
+      c.closePath();
+      c.fill();
 
       // Clear arrow silhouette
       c.save();
@@ -1633,34 +1702,67 @@
     const L = layout;
 
     ctx.save();
-    if (state.shake > 0.01) {
+    // Apply micro-shake & gentle KO zoom ONLY in Phase 3 / ko_slow so Phase 1/2 tap coords never drift
+    const allowCamFx = state.phase === "battle" || state.phase === "ko_slow";
+    if (allowCamFx && state.phase === "ko_slow") {
+      const kp = Math.max(0, Math.min(1, 1 - state.koTimer / 1.1));
+      const zoom = 1 + Math.sin(kp * Math.PI * 0.5) * 0.032;
+      ctx.translate(L.width * 0.5, L.height * 0.5);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-L.width * 0.5, -L.height * 0.5);
+    }
+    if (allowCamFx && state.shake > 0.01) {
       ctx.translate((Math.random() * 2 - 1) * state.shake, (Math.random() * 2 - 1) * state.shake);
     }
 
     ctx.drawImage(bgCanvas, 0, 0, L.width, L.height);
 
+    // Subtle living river current streaks
+    drawRiverFlow(ctx, L, state.time);
+
     // Dynamic bridges (supports random 3-bridge / single / twin maps)
     drawBridges(ctx, L, state);
 
-    // Castles (with crenellations, towers, waving flag, cracks)
-    drawCastle(
-      ctx,
-      L.p2Castle,
-      "p2",
-      state.players.p2.castleHp / CONST.CASTLE_MAX_HP,
-      state.players.p2.castleFlash,
-      state.players.p2.castleScale || 1,
-      state.time
-    );
-    drawCastle(
-      ctx,
-      L.p1Castle,
-      "p1",
-      state.players.p1.castleHp / CONST.CASTLE_MAX_HP,
-      state.players.p1.castleFlash,
-      state.players.p1.castleScale || 1,
-      state.time
-    );
+    // Subtle rising smoke behind/above damaged castles (HP <= 50%)
+    if (state.smokeParticles) {
+      for (let i = 0; i < state.smokeParticles.length; i++) {
+        const sm = state.smokeParticles[i];
+        const p = sm.age / sm.maxAge;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (1 - p) * 0.28);
+        ctx.fillStyle = "#8C877E";
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.r * (1 + p * 0.85), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Hide collapsed castle silhouette during KO crumble for clean confetti reveal
+    const p2AliveCastle = state.phase !== "ko_slow" && state.phase !== "result" || state.players.p2.castleHp > 0;
+    const p1AliveCastle = state.phase !== "ko_slow" && state.phase !== "result" || state.players.p1.castleHp > 0;
+    if (p2AliveCastle) {
+      drawCastle(
+        ctx,
+        L.p2Castle,
+        "p2",
+        state.players.p2.castleHp / CONST.CASTLE_MAX_HP,
+        state.players.p2.castleFlash,
+        state.players.p2.castleScale || 1,
+        state.time
+      );
+    }
+    if (p1AliveCastle) {
+      drawCastle(
+        ctx,
+        L.p1Castle,
+        "p1",
+        state.players.p1.castleHp / CONST.CASTLE_MAX_HP,
+        state.players.p1.castleFlash,
+        state.players.p1.castleScale || 1,
+        state.time
+      );
+    }
 
     // Phase 2 Grid (opponent hidden with "?" cards!)
     if (state.gridAlpha > 0.01 && state.phase !== "title") {
@@ -1689,6 +1791,7 @@
         if (!maskP2) drawSynergyLinks(ctx, "p2", state.synergies.p2, state.gridAlpha, state.time);
         if (!maskP1) drawSynergyLinks(ctx, "p1", state.synergies.p1, state.gridAlpha, state.time);
       }
+      drawSynergyPulses(ctx, state);
     }
 
     // Bridge capture flags (rendered above river/bridges, below battle units)
@@ -1711,6 +1814,21 @@
         if (state.bonusP1 && state.bonusP1.active) drawBonusRing(ctx, state.bonusP1, state.time);
       }
       ctx.restore();
+    }
+
+    // Cavalry hoof dust puffs beneath ground units
+    if (state.dustParticles) {
+      for (let i = 0; i < state.dustParticles.length; i++) {
+        const du = state.dustParticles[i];
+        const p = du.age / du.maxAge;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (1 - p) * 0.42);
+        ctx.fillStyle = "#D4CCB8";
+        ctx.beginPath();
+        ctx.arc(du.x, du.y, du.r * (1 + p * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // Battle Units (ground then flying)
@@ -1746,6 +1864,7 @@
         walkPhase: u.walkPhase,
         flash: u.flash,
         armRecoil: u.armRecoil || 0,
+        chargeRatio: u.chargeRatio || 0,
         hpRatio: u.hp / u.maxHp,
         isPreview: false
       });
@@ -1781,6 +1900,7 @@
         walkPhase: u.walkPhase,
         flash: u.flash,
         armRecoil: 0,
+        chargeRatio: u.chargeRatio || 0,
         hpRatio: u.hp / u.maxHp,
         isPreview: false
       });
@@ -1832,6 +1952,35 @@
       ctx.fillStyle = pt.color;
       cArc(ctx, pt.x, pt.y, pt.r * (1 - p * 0.4));
       ctx.restore();
+    }
+
+    // Flat geometric paper shards for castle KO crumble
+    if (state.shatterPieces) {
+      for (let i = 0; i < state.shatterPieces.length; i++) {
+        const sh = state.shatterPieces[i];
+        const p = sh.age / sh.maxAge;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - Math.pow(p, 1.9));
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.rot);
+        ctx.fillStyle = sh.color;
+        if (sh.shape === 0) {
+          roundRectPath(ctx, -sh.w * 0.5, -sh.h * 0.5, sh.w, sh.h, 1.8);
+          ctx.fill();
+        } else if (sh.shape === 1) {
+          ctx.beginPath();
+          ctx.moveTo(0, -sh.h * 0.65);
+          ctx.lineTo(sh.w * 0.6, sh.h * 0.55);
+          ctx.lineTo(-sh.w * 0.6, sh.h * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, sh.w * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     // Floating +G and -DMG numbers

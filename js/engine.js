@@ -41,13 +41,17 @@
   }
 
   const state = {
-    phase: "title", // title | tap_countdown | tap | place | countdown | battle | intermission | result
+    phase: "title", // title | tap_countdown | tap | place | countdown | battle | ko_slow | intermission | result
     mode: "2p",     // 2p | cpu
     difficulty: "normal",
+    selectedMap: "random", // random | three | single | twin
     mapId: "three",
     round: 1,
     timer: 0,
     time: 0,
+    timeScale: 1,
+    hitstop: 0,
+    koTimer: 0,
     dashActive: false,
     dashTimer: 0,
     dashBannerAge: 0,
@@ -57,6 +61,15 @@
     synergies: {
       p1: { links: [], cellMap: {}, counts: { shieldWall: 0, supportFire: 0, cavCharge: 0 } },
       p2: { links: [], cellMap: {}, counts: { shieldWall: 0, supportFire: 0, cavCharge: 0 } }
+    },
+    prevSynergyKeys: { p1: {}, p2: {} },
+    synergyPulses: [],
+    smokeParticles: [],
+    dustParticles: [],
+    shatterPieces: [],
+    stats: {
+      p1: { taps: 0, tapTime: 0, goldEarned: 0, flagGold: 0, damageByUnit: {} },
+      p2: { taps: 0, tapTime: 0, goldEarned: 0, flagGold: 0, damageByUnit: {} }
     },
     mineAlpha: 0,
     gridAlpha: 0,
@@ -138,13 +151,30 @@
           width: b.width,
           flagBonus: b.flagBonus,
           progress: 0, // -1 (p2 red) .. 0 (neutral) .. +1 (p1 blue)
-          owner: null
+          owner: null,
+          popScale: 1,
+          popVel: 0
         };
       });
   }
 
   function pickRandomMapId() {
     return MAPS[Math.floor(Math.random() * MAPS.length)].id;
+  }
+
+  function makeEmptyStats() {
+    return { taps: 0, tapTime: 0, goldEarned: 0, flagGold: 0, damageByUnit: {} };
+  }
+
+  function setSelectedMap(choice) {
+    if (choice === "random" || MAP_BY_ID[choice]) {
+      state.selectedMap = choice;
+      if (state.phase === "title") {
+        state.mapId = choice === "random" ? pickRandomMapId() : choice;
+        resetBridgeFlags();
+      }
+      emitUI(true);
+    }
   }
 
   function setMap(mapId) {
@@ -219,9 +249,51 @@
     return { links, cellMap, counts };
   }
 
-  function refreshSynergies() {
-    state.synergies.p1 = computeGridSynergies(state.players.p1.grid);
-    state.synergies.p2 = computeGridSynergies(state.players.p2.grid);
+  function refreshSynergies(allowFx) {
+    const nextP1 = computeGridSynergies(state.players.p1.grid);
+    const nextP2 = computeGridSynergies(state.players.p2.grid);
+    if (allowFx && state.phase === "place") {
+      let opened = false;
+      for (const [team, syn] of [["p1", nextP1], ["p2", nextP2]]) {
+        const prev = state.prevSynergyKeys[team] || {};
+        const cur = {};
+        for (let i = 0; i < syn.links.length; i++) {
+          const lk = syn.links[i];
+          const k = lk.kind + ":" + lk.r1 + ":" + lk.c1 + ":" + lk.r2 + ":" + lk.c2;
+          cur[k] = true;
+          if (!prev[k]) {
+            opened = true;
+            state.synergyPulses.push({
+              team,
+              kind: lk.kind,
+              r1: lk.r1, c1: lk.c1,
+              r2: lk.r2, c2: lk.c2,
+              age: 0,
+              maxAge: 0.42
+            });
+            const s1 = state.players[team].grid[lk.r1] && state.players[team].grid[lk.r1][lk.c1];
+            const s2 = state.players[team].grid[lk.r2] && state.players[team].grid[lk.r2][lk.c2];
+            if (s1) s1.bounceAge = 0.06;
+            if (s2) s2.bounceAge = 0.06;
+          }
+        }
+        state.prevSynergyKeys[team] = cur;
+      }
+      if (opened && Sound.playSynergy) {
+        Sound.playSynergy();
+      }
+    } else {
+      for (const [team, syn] of [["p1", nextP1], ["p2", nextP2]]) {
+        const cur = {};
+        for (let i = 0; i < syn.links.length; i++) {
+          const lk = syn.links[i];
+          cur[lk.kind + ":" + lk.r1 + ":" + lk.c1 + ":" + lk.r2 + ":" + lk.c2] = true;
+        }
+        state.prevSynergyKeys[team] = cur;
+      }
+    }
+    state.synergies.p1 = nextP1;
+    state.synergies.p2 = nextP2;
   }
 
   function refreshTapIncomes() {
@@ -239,12 +311,19 @@
     state.coins.length = 0;
     state.particles.length = 0;
     state.floats.length = 0;
+    state.synergyPulses.length = 0;
+    state.smokeParticles.length = 0;
+    state.dustParticles.length = 0;
+    state.shatterPieces.length = 0;
   }
 
   function initDemoBattle() {
     state.units.length = 0;
     clearFx();
-    state.mapId = pickRandomMapId();
+    state.mapId = state.selectedMap && state.selectedMap !== "random" ? state.selectedMap : pickRandomMapId();
+    state.timeScale = 1;
+    state.hitstop = 0;
+    state.koTimer = 0;
     resetBridgeFlags();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
@@ -304,6 +383,8 @@
       spawnAge: 0,
       flash: 0,
       armRecoil: 0,
+      chargeRatio: 0,
+      dustTimer: Math.random() * 0.14,
       vyKnock: 0
     };
   }
@@ -339,16 +420,28 @@
 
   function startMatch(mode, forcedMapId) {
     state.mode = mode === "cpu" ? "cpu" : "2p";
-    state.mapId = forcedMapId && MAP_BY_ID[forcedMapId] ? forcedMapId : pickRandomMapId();
+    if (forcedMapId && MAP_BY_ID[forcedMapId]) {
+      state.mapId = forcedMapId;
+    } else if (state.selectedMap && state.selectedMap !== "random" && MAP_BY_ID[state.selectedMap]) {
+      state.mapId = state.selectedMap;
+    } else {
+      state.mapId = pickRandomMapId();
+    }
     state.round = 1;
     state.winner = null;
     state.intermissionInfo = null;
+    state.timeScale = 1;
+    state.hitstop = 0;
+    state.koTimer = 0;
+    state.stats = { p1: makeEmptyStats(), p2: makeEmptyStats() };
     state.units.length = 0;
     clearFx();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
+    state.stats.p1.goldEarned = CONST.START_GOLD;
+    state.stats.p2.goldEarned = CONST.START_GOLD;
     resetBridgeFlags();
-    refreshSynergies();
+    refreshSynergies(false);
     state.shake = 0;
     state.mineAlpha = 0;
     state.gridAlpha = 0;
@@ -410,6 +503,9 @@
     state.timer = 0;
     state.bonusP1 = null;
     state.bonusP2 = null;
+    // Clear lingering +G tap popups so the bridge flag is crisp immediately on entering Phase 2
+    state.floats.length = 0;
+    state.coins.length = 0;
     state.players.p1.ready = false;
     state.players.p2.ready = false;
     state.cpuPlacedThisRound = false;
@@ -544,7 +640,7 @@
     state.flames.length = 0;
 
     if (state.players.p1.castleHp <= 0 || state.players.p2.castleHp <= 0) {
-      declareWinner();
+      enterKoSlow();
       return;
     }
 
@@ -556,12 +652,16 @@
       if (fl.owner === "p1") {
         flagBonusP1 += fl.flagBonus;
         state.players.p1.gold += fl.flagBonus;
+        state.stats.p1.goldEarned += fl.flagBonus;
+        state.stats.p1.flagGold += fl.flagBonus;
       } else if (fl.owner === "p2") {
         flagBonusP2 += fl.flagBonus;
         state.players.p2.gold += fl.flagBonus;
+        state.stats.p2.goldEarned += fl.flagBonus;
+        state.stats.p2.flagGold += fl.flagBonus;
       }
     }
-    refreshSynergies();
+    refreshSynergies(false);
 
     state.intermissionInfo = {
       finishedRound: state.round,
@@ -581,14 +681,91 @@
     emitUI(true);
   }
 
+  function spawnCastleShatter(team) {
+    const L = Renderer.getLayout();
+    const c = team === "p1" ? L.p1Castle : L.p2Castle;
+    const pal = team === "p1" ? COLORS.blue : COLORS.red;
+    const palette = [pal.main, pal.dark, "#FAF8F4", COLORS.gold, COLORS.text];
+    for (let i = 0; i < 34; i++) {
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.45;
+      const spd = 65 + Math.random() * 190;
+      state.shatterPieces.push({
+        x: c.x + (Math.random() - 0.5) * c.w * 0.72,
+        y: c.y + (Math.random() - 0.5) * c.h * 0.65,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd * (team === "p1" ? 1 : -1) - 35,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 8,
+        w: 6 + Math.random() * 9,
+        h: 5 + Math.random() * 7,
+        shape: i % 3, // 0: rect, 1: tri, 2: circle
+        color: palette[i % palette.length],
+        age: 0,
+        maxAge: 1.5 + Math.random() * 0.8
+      });
+    }
+  }
+
+  function enterKoSlow() {
+    if (state.phase === "ko_slow" || state.phase === "result") return;
+    state.phase = "ko_slow";
+    state.koTimer = 1.1;
+    state.timeScale = 0.22;
+    state.shake = 5.5;
+    if (state.players.p1.castleHp <= 0) spawnCastleShatter("p1");
+    if (state.players.p2.castleHp <= 0) spawnCastleShatter("p2");
+    if (Sound.playCastleFall) Sound.playCastleFall();
+    else Sound.playWin();
+    emitUI(true);
+  }
+
+  function getMatchSummary() {
+    function buildSide(team) {
+      const st = state.stats[team] || makeEmptyStats();
+      const tapRate = st.tapTime > 0.2 ? (st.taps / st.tapTime) : 0;
+      let mvpId = null;
+      let mvpDmg = 0;
+      const keys = Object.keys(st.damageByUnit || {});
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const d = st.damageByUnit[k];
+        if (d > mvpDmg) {
+          mvpDmg = d;
+          mvpId = k;
+        }
+      }
+      const mvpDef = mvpId ? UNIT_MAP[mvpId] : null;
+      return {
+        taps: st.taps,
+        tapRate: Number(tapRate.toFixed(1)),
+        goldEarned: Math.round(st.goldEarned),
+        flagGold: Math.round(st.flagGold),
+        mvpId,
+        mvpName: mvpDef ? mvpDef.name : "—",
+        mvpSvg: mvpDef ? mvpDef.iconSvg : "",
+        mvpDamage: Math.round(mvpDmg)
+      };
+    }
+    const mapDef = getMapDef();
+    return {
+      round: state.round,
+      mapId: state.mapId,
+      mapName: mapDef ? mapDef.name : "",
+      p1: buildSide("p1"),
+      p2: buildSide("p2")
+    };
+  }
+
   function declareWinner() {
     state.phase = "result";
+    state.timeScale = 1;
+    state.koTimer = 0;
     const hp1 = state.players.p1.castleHp;
     const hp2 = state.players.p2.castleHp;
     if (hp1 <= 0 && hp2 <= 0) state.winner = "draw";
     else if (hp2 <= 0) state.winner = "p1";
     else state.winner = "p2";
-    Sound.playWin();
+    if (state.shatterPieces.length === 0) Sound.playWin();
 
     // Gentle celebratory geometric burst
     const L = Renderer.getLayout();
@@ -667,6 +844,8 @@
 
     const income = p.tapIncome;
     p.gold += income;
+    state.stats[team].taps += 1;
+    state.stats[team].goldEarned += income;
     p.goldPop = 1;
 
     // Spring impulse on mine node
@@ -716,6 +895,7 @@
     const p = state.players[team];
     const val = bonus.value;
     p.gold += val;
+    state.stats[team].goldEarned += val;
     p.goldPop = 1;
     bonus.active = false;
 
@@ -795,7 +975,7 @@
       p.gold += refund;
       p.grid[row][col] = null;
       p.goldPop = 1;
-      refreshSynergies();
+      refreshSynergies(false);
       state.ripples.push({
         x: cell.x,
         y: cell.y,
@@ -835,7 +1015,7 @@
       hpRatio: 1,
       savedUnits: null
     };
-    refreshSynergies();
+    refreshSynergies(true);
     state.ripples.push({
       x: cell.x,
       y: cell.y,
@@ -1004,7 +1184,13 @@
     if (target.damageTakenMult && target.damageTakenMult !== 1) {
       dmg *= target.damageTakenMult;
     }
+    const prevHp = target.hp;
     target.hp -= dmg;
+    if (!isDemo && state.stats[attacker.team]) {
+      const dealt = Math.max(0, Math.min(prevHp, dmg));
+      state.stats[attacker.team].damageByUnit[attacker.type] =
+        (state.stats[attacker.team].damageByUnit[attacker.type] || 0) + dealt;
+    }
     target.flash = 0.06; // 60ms soft white flash
     // Gentle knockback away from attacker
     const dir = attacker.team === "p1" ? -1 : 1;
@@ -1036,11 +1222,20 @@
     const ep = state.players[enemyTeam];
     if (ep.castleHp <= 0) return;
     const dealt = Math.max(1, Math.round(dmg * attacker.castleMult));
+    const prevHp = ep.castleHp;
     ep.castleHp = Math.max(0, ep.castleHp - dealt);
+    if (state.stats[attacker.team]) {
+      state.stats[attacker.team].damageByUnit[attacker.type] =
+        (state.stats[attacker.team].damageByUnit[attacker.type] || 0) + Math.min(prevHp, dealt);
+    }
     ep.castleFlash = 0.065;
     ep.castleScale = 0.95;
     ep.castleScaleVel = 2.6;
-    state.shake = Math.min(4.5, Math.max(state.shake, attacker.type === "catapult" || attacker.type === "dragon" ? 4.0 : 2.2));
+    const isHeavy = attacker.type === "catapult" || attacker.type === "dragon";
+    state.shake = Math.min(5.0, Math.max(state.shake, isHeavy ? 4.4 : 2.3));
+    if (isHeavy && state.phase === "battle") {
+      state.hitstop = Math.max(state.hitstop, 0.03);
+    }
     Sound.playCastleHit();
 
     const L = Renderer.getLayout();
@@ -1172,6 +1367,39 @@
       age: 0,
       maxAge: 0.36
     });
+
+    // Extra shockwave ring, paper chips, and light hitstop on catapult impact
+    if (attacker.type === "catapult") {
+      if (!isDemo && state.phase === "battle") {
+        state.hitstop = Math.max(state.hitstop, 0.026);
+        state.shake = Math.max(state.shake, 3.0);
+      }
+      state.ripples.push({
+        x,
+        y,
+        r0: 4,
+        r1: radius * 0.65,
+        color: "#FFFFFF",
+        lineWidth: 3.0,
+        alpha: 0.72,
+        age: 0,
+        maxAge: 0.28
+      });
+      for (let k = 0; k < 6; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 35 + Math.random() * 68;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          r: 2.4 + Math.random() * 2.2,
+          color: k % 2 === 0 ? "#9BA1AB" : COLORS.paperBg,
+          age: 0,
+          maxAge: 0.36 + Math.random() * 0.14
+        });
+      }
+    }
   }
 
   function updateBridgeFlags(dt, isDemo) {
@@ -1210,6 +1438,8 @@
       else if (Math.abs(fl.progress) < 0.15) fl.owner = null;
 
       if (fl.owner && fl.owner !== prevOwner) {
+        fl.popScale = 1.38;
+        fl.popVel = 0;
         state.ripples.push({
           x: fx,
           y: fy,
@@ -1232,7 +1462,8 @@
           age: 0,
           maxAge: 0.85
         });
-        Sound.playOk(false);
+        if (Sound.playFlagCapture) Sound.playFlagCapture();
+        else Sound.playOk(false);
       }
     }
   }
@@ -1255,6 +1486,14 @@
       if (u.flash > 0) u.flash = Math.max(0, u.flash - dt);
       if (u.armRecoil > 0) u.armRecoil = Math.max(0, u.armRecoil - dt * 3.5);
       if (u.cdLeft > 0) u.cdLeft -= dt;
+
+      // Subtle wind-up anticipation charge right before firing (catapult / archer / dragon)
+      const chargeWin = u.type === "catapult" ? 0.55 : u.type === "dragon" ? 0.34 : 0.24;
+      if (u.cdLeft > 0 && u.cdLeft < chargeWin && u.armRecoil <= 0.1) {
+        u.chargeRatio = 1 - u.cdLeft / chargeWin;
+      } else {
+        u.chargeRatio = 0;
+      }
 
       const enemyTeam = u.team === "p1" ? "p2" : "p1";
       const enemyCastle = enemyTeam === "p1" ? L.p1Castle : L.p2Castle;
@@ -1326,6 +1565,21 @@
         u.x += (dx / d) * moveSpeed * dt;
         u.y += (dy / d) * moveSpeed * dt;
         u.walkPhase += dt * (u.type === "cavalry" ? 13 : u.type === "dragon" ? 5 : 9);
+
+        // Cavalry hoof dust puffs while charging
+        if (u.type === "cavalry" && !isDemo) {
+          u.dustTimer = (u.dustTimer || 0) - dt;
+          if (u.dustTimer <= 0 && state.dustParticles.length < 48) {
+            u.dustTimer = 0.09 + Math.random() * 0.06;
+            state.dustParticles.push({
+              x: u.x - (dx / d) * 6 + (Math.random() - 0.5) * 4,
+              y: u.y + 6,
+              r: 2.6 + Math.random() * 1.8,
+              age: 0,
+              maxAge: 0.38
+            });
+          }
+        }
       } else {
         u.walkPhase += dt * (u.type === "dragon" ? 5 : 2.5);
         // tiny bias forward for melee when blocked
@@ -1432,7 +1686,7 @@
 
     // Real battle win/end checks
     if (state.players.p1.castleHp <= 0 || state.players.p2.castleHp <= 0) {
-      declareWinner();
+      enterKoSlow();
       return;
     }
 
@@ -1543,6 +1797,38 @@
       }
     }
 
+    // Spring pop animation on bridge capture flags
+    for (let i = 0; i < state.bridgeFlags.length; i++) {
+      const fl = state.bridgeFlags[i];
+      if (fl.popScale == null) fl.popScale = 1;
+      if (fl.popVel == null) fl.popVel = 0;
+      const fa = -240 * (fl.popScale - 1) - 16 * fl.popVel;
+      fl.popVel += fa * dt;
+      fl.popScale += fl.popVel * dt;
+    }
+
+    // Subtle rising smoke particles from damaged castles (HP <= 50%)
+    if (state.phase === "battle" || state.phase === "place" || state.phase === "ko_slow") {
+      const L = Renderer.getLayout();
+      for (const team of ["p1", "p2"]) {
+        const p = state.players[team];
+        if (p.castleHp > 0 && p.castleHp <= CONST.COMEBACK_HP && state.smokeParticles.length < 28) {
+          if (Math.random() < dt * 3.8) {
+            const c = team === "p1" ? L.p1Castle : L.p2Castle;
+            state.smokeParticles.push({
+              x: c.x + (Math.random() - 0.5) * c.w * 0.45,
+              y: c.y - c.h * 0.25,
+              vx: 8 + Math.random() * 10,
+              vy: -16 - Math.random() * 14,
+              r: 3.5 + Math.random() * 3.5,
+              age: 0,
+              maxAge: 1.15 + Math.random() * 0.4
+            });
+          }
+        }
+      }
+    }
+
     // Fade alphas smoothly
     const targetMine = (state.phase === "tap" || state.phase === "tap_countdown") ? 1 : 0;
     const targetGrid = (state.phase === "place" || state.phase === "countdown") ? 1 : 0;
@@ -1551,6 +1837,33 @@
 
     if (state.shake > 0) {
       state.shake = Math.max(0, state.shake - dt * 22);
+    }
+
+    for (let i = state.synergyPulses.length - 1; i >= 0; i--) {
+      state.synergyPulses[i].age += dt;
+      if (state.synergyPulses[i].age >= state.synergyPulses[i].maxAge) state.synergyPulses.splice(i, 1);
+    }
+    for (let i = state.smokeParticles.length - 1; i >= 0; i--) {
+      const sm = state.smokeParticles[i];
+      sm.age += dt;
+      sm.x += sm.vx * dt;
+      sm.y += sm.vy * dt;
+      if (sm.age >= sm.maxAge) state.smokeParticles.splice(i, 1);
+    }
+    for (let i = state.dustParticles.length - 1; i >= 0; i--) {
+      const du = state.dustParticles[i];
+      du.age += dt;
+      if (du.age >= du.maxAge) state.dustParticles.splice(i, 1);
+    }
+    for (let i = state.shatterPieces.length - 1; i >= 0; i--) {
+      const sh = state.shatterPieces[i];
+      sh.age += dt;
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.vy += 120 * dt;
+      sh.vx *= 0.96;
+      sh.rot += sh.vrot * dt;
+      if (sh.age >= sh.maxAge) state.shatterPieces.splice(i, 1);
     }
 
     for (let i = state.flames.length - 1; i >= 0; i--) {
@@ -1602,6 +1915,8 @@
         enterTapPhase();
       }
     } else if (state.phase === "tap") {
+      state.stats.p1.tapTime += safeDt;
+      state.stats.p2.tapTime += safeDt;
       state.timer = Math.max(0, state.timer - safeDt);
       runCpuTap(safeDt);
       updateBonusRings(safeDt);
@@ -1620,10 +1935,29 @@
         enterBattlePhase();
       }
     } else if (state.phase === "battle") {
-      updateBattle(safeDt, false);
+      if (state.hitstop > 0) {
+        state.hitstop = Math.max(0, state.hitstop - safeDt);
+      } else {
+        updateBattle(safeDt, false);
+      }
+    } else if (state.phase === "ko_slow") {
+      // Smooth 1.1s slow-motion finish before showing the result card
+      state.koTimer = Math.max(0, state.koTimer - safeDt);
+      updateSpringsAndFx(safeDt * state.timeScale * 1.6);
+      if (state.koTimer <= 0) {
+        declareWinner();
+      }
     }
 
-    updateSpringsAndFx(safeDt);
+    if (state.phase !== "ko_slow") {
+      updateSpringsAndFx(safeDt);
+    }
+
+    if (Sound.setMusicState) {
+      const tension = state.players.p1.castleHp <= CONST.COMEBACK_HP || state.players.p2.castleHp <= CONST.COMEBACK_HP;
+      const urgent = state.phase === "tap" && state.timer <= 3.0;
+      Sound.setMusicState({ phase: state.phase, tension, urgent });
+    }
 
     uiEmitAccum += safeDt;
     if (uiEmitAccum >= 0.08) {
@@ -1647,7 +1981,9 @@
     startNextRound,
     goToTitle,
     setDifficulty,
+    setSelectedMap,
     setMap,
+    getMatchSummary,
     computeGridSynergies,
     handleCanvasTap,
     tapMine,
