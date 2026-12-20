@@ -1,0 +1,384 @@
+(function (global) {
+  "use strict";
+
+  const { CONST, UNITS, CPU_CONFIG, getMineCost } = global.PaperData;
+  const Sound = global.PaperSound;
+  const Renderer = global.PaperRenderer;
+  const Engine = global.PaperEngine;
+
+  const SVG_SOUND_ON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>';
+  const SVG_SOUND_OFF =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+  const SVG_HOME =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>';
+
+  const dom = {};
+  const cardEls = { p1: {}, p2: {} };
+  let guardUntil = 0;
+  let lastCountdownVal = null;
+  let lastRenderedPhase = null;
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function cacheDom() {
+    dom.stage = $("stage");
+    dom.canvas = $("game-canvas");
+    dom.hudP1 = $("hud-p1");
+    dom.hudP2 = $("hud-p2");
+    dom.hudP2Inner = $("hud-p2-inner");
+    dom.p1Label = $("p1-label");
+    dom.p2Label = $("p2-label");
+    dom.p1HpFill = $("p1-hp-fill");
+    dom.p2HpFill = $("p2-hp-fill");
+    dom.p1HpNum = $("p1-hp-num");
+    dom.p2HpNum = $("p2-hp-num");
+    dom.p1GoldPill = $("p1-gold-pill");
+    dom.p2GoldPill = $("p2-gold-pill");
+    dom.p1GoldNum = $("p1-gold-num");
+    dom.p2GoldNum = $("p2-gold-num");
+    dom.p2RoundChip = $("p2-round-chip");
+
+    dom.shopP1 = $("shop-p1");
+    dom.shopP2 = $("shop-p2");
+    dom.unitStripP1 = $("unit-strip-p1");
+    dom.unitStripP2 = $("unit-strip-p2");
+    dom.btnMineP1 = $("btn-mine-p1");
+    dom.btnMineP2 = $("btn-mine-p2");
+    dom.mineTextP1 = $("mine-text-p1");
+    dom.mineTextP2 = $("mine-text-p2");
+    dom.mineCostP1 = $("mine-cost-p1");
+    dom.mineCostP2 = $("mine-cost-p2");
+    dom.btnOkP1 = $("btn-ok-p1");
+    dom.btnOkP2 = $("btn-ok-p2");
+
+    dom.btnAudioGame = $("btn-audio-game");
+    dom.btnHomeGame = $("btn-home-game");
+    dom.btnAudioTitle = $("btn-audio-title");
+
+    dom.centerPill = $("center-pill");
+    dom.centerPillText = $("center-pill-text");
+    dom.centerPillP2 = $("center-pill-p2");
+    dom.centerPillP2Text = $("center-pill-p2-text");
+
+    dom.countdownOverlay = $("countdown-overlay");
+    dom.countdownNum = $("countdown-num");
+
+    dom.titleScreen = $("title-screen");
+    dom.btnStart2p = $("btn-start-2p");
+    dom.btnStartCpu = $("btn-start-cpu");
+    dom.diffButtons = Array.prototype.slice.call(document.querySelectorAll(".diff-pill"));
+
+    dom.resultScreen = $("result-screen");
+    dom.resultCard = $("result-card");
+    dom.resultBadge = $("result-badge");
+    dom.resultTitle = $("result-title");
+    dom.resultStats = $("result-stats");
+    dom.btnRematch = $("btn-rematch");
+    dom.btnToTitle = $("btn-to-title");
+  }
+
+  function buildUnitStrip(team, container) {
+    container.textContent = "";
+    UNITS.forEach(function (u) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "unit-card";
+      btn.dataset.unitId = u.id;
+      btn.dataset.team = team;
+      btn.style.color = team === "p1" ? "#2A6AE4" : "#E05252";
+      btn.innerHTML =
+        u.iconSvg +
+        '<span class="unit-name">' + u.name + "</span>" +
+        '<span class="unit-cost">' + u.cost + "G</span>";
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        Sound.unlock();
+        if (performance.now() < guardUntil) return;
+        Engine.selectUnit(team, u.id);
+      });
+      container.appendChild(btn);
+      cardEls[team][u.id] = btn;
+    });
+  }
+
+  function updateAudioIcons() {
+    const svg = Sound.isEnabled() ? SVG_SOUND_ON : SVG_SOUND_OFF;
+    dom.btnAudioGame.innerHTML = svg;
+    dom.btnAudioTitle.innerHTML = svg;
+  }
+
+  function syncCanvasInsets() {
+    const cs = getComputedStyle(document.documentElement);
+    const safeTop = parseFloat(cs.getPropertyValue("--safe-top")) || 0;
+    const safeBot = parseFloat(cs.getPropertyValue("--safe-bottom")) || 0;
+    // Fixed comfortable reserve matching single HUD row height
+    Renderer.setInsets({
+      topHud: safeTop + 46,
+      botHud: safeBot + 46
+    });
+  }
+
+  function getGoldTarget(team) {
+    if (!dom.stage) return null;
+    const stageRect = dom.stage.getBoundingClientRect();
+    const pill = team === "p1" ? dom.p1GoldPill : dom.p2GoldPill;
+    if (!pill) return null;
+    const r = pill.getBoundingClientRect();
+    return {
+      x: r.left - stageRect.left + r.width * 0.5,
+      y: r.top - stageRect.top + r.height * 0.5
+    };
+  }
+
+  function updateShop(team, p, isVisible) {
+    const shopEl = team === "p1" ? dom.shopP1 : dom.shopP2;
+    const mineBtn = team === "p1" ? dom.btnMineP1 : dom.btnMineP2;
+    const mineText = team === "p1" ? dom.mineTextP1 : dom.mineTextP2;
+    const mineCostEl = team === "p1" ? dom.mineCostP1 : dom.mineCostP2;
+    const okBtn = team === "p1" ? dom.btnOkP1 : dom.btnOkP2;
+
+    shopEl.classList.toggle("hidden", !isVisible);
+    if (!isVisible) return;
+
+    UNITS.forEach(function (u) {
+      const btn = cardEls[team][u.id];
+      if (!btn) return;
+      btn.classList.toggle("selected", p.selectedUnit === u.id);
+      btn.classList.toggle("unaffordable", p.gold < u.cost);
+    });
+
+    const mCost = getMineCost(p.mineLevel);
+    mineText.textContent = "鉱山Lv" + (p.mineLevel + 1);
+    mineCostEl.textContent = mCost + "G";
+    mineBtn.classList.toggle("unaffordable", p.gold < mCost || p.ready);
+
+    okBtn.classList.toggle("ready", p.ready);
+    okBtn.textContent = p.ready ? "じゅんびOK ✓" : "OK";
+  }
+
+  function updateUI(st) {
+    const inGame = st.phase !== "title";
+    dom.titleScreen.classList.toggle("hidden", st.phase !== "title");
+    dom.resultScreen.classList.toggle("hidden", st.phase !== "result");
+    dom.hudP1.classList.toggle("hidden", !inGame);
+    dom.hudP2.classList.toggle("hidden", !inGame);
+
+    const rotated2p = st.mode === "2p";
+    dom.hudP2Inner.classList.toggle("rotated", rotated2p);
+
+    const p1 = st.players.p1;
+    const p2 = st.players.p2;
+
+    dom.p1Label.textContent = "1P";
+    dom.p2Label.textContent = st.mode === "cpu" ? ("CPU " + CPU_CONFIG[st.difficulty].label) : "2P";
+    dom.p2RoundChip.textContent = "R" + st.round;
+
+    dom.p1HpNum.textContent = String(Math.max(0, Math.round(p1.castleHp)));
+    dom.p2HpNum.textContent = String(Math.max(0, Math.round(p2.castleHp)));
+    dom.p1HpFill.style.width = Math.max(0, Math.min(100, (p1.castleHp / CONST.CASTLE_MAX_HP) * 100)) + "%";
+    dom.p2HpFill.style.width = Math.max(0, Math.min(100, (p2.castleHp / CONST.CASTLE_MAX_HP) * 100)) + "%";
+
+    dom.p1GoldNum.textContent = String(Math.max(0, Math.floor(p1.gold)));
+    dom.p2GoldNum.textContent = String(Math.max(0, Math.floor(p2.gold)));
+    dom.p1GoldPill.classList.toggle("pop", p1.goldPop > 0.3);
+    dom.p2GoldPill.classList.toggle("pop", p2.goldPop > 0.3);
+
+    // Shops shown only in Phase 2 (CPU never shows top shop)
+    updateShop("p1", p1, st.phase === "place");
+    updateShop("p2", p2, st.phase === "place" && st.mode === "2p");
+
+    // Center phase pill
+    let showPill = false;
+    let pillText = "";
+    if (st.phase === "tap") {
+      showPill = true;
+      pillText = "R" + st.round + " · " + st.timer.toFixed(1) + "s";
+    } else if (st.phase === "place") {
+      showPill = true;
+      pillText = st.mode === "2p" ? "ならべて OK!" : "ならべて OK";
+    } else if (st.phase === "battle") {
+      showPill = true;
+      pillText = st.dashActive ? "とつげき！" : st.timer.toFixed(1) + "s";
+    }
+    dom.centerPill.classList.toggle("hidden", !showPill);
+    if (showPill) dom.centerPillText.textContent = pillText;
+
+    const showP2Pill = showPill && st.mode === "2p";
+    dom.centerPill.classList.toggle("split-bottom", showP2Pill);
+    dom.centerPillP2.classList.toggle("hidden", !showP2Pill);
+    if (showP2Pill) dom.centerPillP2Text.textContent = pillText;
+
+    // 3・2・1 Countdown overlay
+    const showCd = st.phase === "countdown";
+    dom.countdownOverlay.classList.toggle("hidden", !showCd);
+    if (showCd) {
+      const n = Math.max(1, Math.min(3, Math.ceil(st.timer / 0.7)));
+      if (n !== lastCountdownVal) {
+        lastCountdownVal = n;
+        dom.countdownNum.textContent = String(n);
+        dom.countdownNum.style.animation = "none";
+        void dom.countdownNum.offsetWidth;
+        dom.countdownNum.style.animation = "";
+      }
+    } else {
+      lastCountdownVal = null;
+    }
+
+    // Difficulty pills
+    dom.diffButtons.forEach(function (b) {
+      b.classList.toggle("active", b.dataset.diff === st.difficulty);
+    });
+
+    // Result screen
+    if (st.phase === "result") {
+      dom.resultCard.classList.remove("win-blue", "win-red", "win-draw");
+      dom.resultBadge.classList.remove("win-red", "win-draw");
+      if (st.winner === "p1") {
+        dom.resultCard.classList.add("win-blue");
+        dom.resultTitle.textContent = st.mode === "cpu" ? "あなたの勝ち！" : "青軍 (1P) の勝ち！";
+      } else if (st.winner === "p2") {
+        dom.resultCard.classList.add("win-red");
+        dom.resultBadge.classList.add("win-red");
+        dom.resultTitle.textContent = st.mode === "cpu" ? "CPUの勝ち" : "赤軍 (2P) の勝ち！";
+      } else {
+        dom.resultCard.classList.add("win-draw");
+        dom.resultBadge.classList.add("win-draw");
+        dom.resultTitle.textContent = "ひきわけ";
+      }
+      dom.resultStats.textContent = "R" + st.round + " 決着 · 残HP " +
+        Math.max(0, Math.round(p1.castleHp)) + " / " + Math.max(0, Math.round(p2.castleHp));
+    }
+
+    if (st.phase !== lastRenderedPhase) {
+      lastRenderedPhase = st.phase;
+      syncCanvasInsets();
+    }
+  }
+
+  function bindEvents() {
+    // Multi-touch independent taps on Canvas
+    dom.canvas.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      Sound.unlock();
+      if (performance.now() < guardUntil) return;
+      const rect = dom.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      Engine.handleCanvasTap(px, py);
+    }, { passive: false });
+
+    // Shop buttons
+    ["p1", "p2"].forEach(function (team) {
+      const mineBtn = team === "p1" ? dom.btnMineP1 : dom.btnMineP2;
+      const okBtn = team === "p1" ? dom.btnOkP1 : dom.btnOkP2;
+      mineBtn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        Sound.unlock();
+        if (performance.now() < guardUntil) return;
+        Engine.upgradeMine(team);
+      });
+      okBtn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        Sound.unlock();
+        if (performance.now() < guardUntil) return;
+        Engine.toggleReady(team);
+      });
+    });
+
+    // Title buttons
+    dom.btnStart2p.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      Sound.unlock();
+      guardUntil = performance.now() + 280;
+      Sound.playOk(true);
+      Engine.startMatch("2p");
+    });
+
+    dom.btnStartCpu.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      Sound.unlock();
+      guardUntil = performance.now() + 280;
+      Sound.playOk(true);
+      Engine.startMatch("cpu");
+    });
+
+    dom.diffButtons.forEach(function (btn) {
+      btn.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        Sound.unlock();
+        Sound.playPlace();
+        Engine.setDifficulty(btn.dataset.diff);
+      });
+    });
+
+    // Audio toggles
+    function toggleAudio(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      Sound.unlock();
+      Sound.setEnabled(!Sound.isEnabled());
+      updateAudioIcons();
+      if (Sound.isEnabled()) Sound.playPlace();
+    }
+    dom.btnAudioGame.addEventListener("pointerdown", toggleAudio);
+    dom.btnAudioTitle.addEventListener("pointerdown", toggleAudio);
+
+    // Home / Rematch / To title
+    dom.btnHomeGame.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      Sound.unlock();
+      guardUntil = performance.now() + 260;
+      Sound.playRefund();
+      Engine.goToTitle();
+    });
+
+    dom.btnRematch.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      Sound.unlock();
+      guardUntil = performance.now() + 280;
+      Sound.playOk(true);
+      Engine.startMatch(Engine.state.mode);
+    });
+
+    dom.btnToTitle.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      Sound.unlock();
+      guardUntil = performance.now() + 260;
+      Sound.playRefund();
+      Engine.goToTitle();
+    });
+
+    window.addEventListener("resize", syncCanvasInsets);
+  }
+
+  function start() {
+    cacheDom();
+    dom.btnHomeGame.innerHTML = SVG_HOME;
+    updateAudioIcons();
+    buildUnitStrip("p1", dom.unitStripP1);
+    buildUnitStrip("p2", dom.unitStripP2);
+    Renderer.init(dom.canvas);
+    syncCanvasInsets();
+    bindEvents();
+    Engine.init({
+      onStateChange: updateUI,
+      getGoldTarget: getGoldTarget
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})(window);

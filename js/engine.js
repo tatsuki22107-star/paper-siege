@@ -1,0 +1,1261 @@
+(function (global) {
+  "use strict";
+
+  const { COLORS, CONST, UNITS, UNIT_MAP, CPU_CONFIG, getMineCost, getRoundMult, getTapIncome } = global.PaperData;
+  const Sound = global.PaperSound;
+  const Renderer = global.PaperRenderer;
+
+  let rafId = null;
+  let lastTs = 0;
+  let onStateChange = null;
+  let goldTargetGetter = null;
+  let nextUnitUid = 1;
+  let uiEmitAccum = 0;
+  let lastCountdownShown = 0;
+
+  function makeEmptyGrid() {
+    const g = [];
+    for (let r = 0; r < CONST.GRID_ROWS; r++) {
+      g.push(new Array(CONST.GRID_COLS).fill(null));
+    }
+    return g;
+  }
+
+  function makePlayer(team) {
+    return {
+      team,
+      gold: CONST.START_GOLD,
+      castleHp: CONST.CASTLE_MAX_HP,
+      castleFlash: 0,
+      castleScale: 1,
+      castleScaleVel: 0,
+      mineLevel: 0,
+      mineScale: 1,
+      mineScaleVel: 0,
+      tapIncome: getTapIncome(0, 1, CONST.CASTLE_MAX_HP),
+      selectedUnit: "infantry",
+      ready: false,
+      grid: makeEmptyGrid(),
+      goldPop: 0
+    };
+  }
+
+  const state = {
+    phase: "title", // title | tap | place | countdown | battle | result
+    mode: "2p",     // 2p | cpu
+    difficulty: "normal",
+    round: 1,
+    timer: 0,
+    time: 0,
+    dashActive: false,
+    dashTimer: 0,
+    winner: null,   // p1 | p2 | draw
+    mineAlpha: 0,
+    gridAlpha: 0,
+    shake: 0,
+    bonusP1: null,
+    bonusP2: null,
+    bonusSpawnedP1: 0,
+    bonusSpawnedP2: 0,
+    nextBonusAtP1: 4,
+    nextBonusAtP2: 4,
+    cpuTapAccum: 0,
+    cpuPlacedThisRound: false,
+    demoTimer: 0,
+    players: {
+      p1: makePlayer("p1"),
+      p2: makePlayer("p2")
+    },
+    units: [],
+    projectiles: [],
+    flames: [],
+    ripples: [],
+    coins: [],
+    particles: [],
+    floats: []
+  };
+
+  function easeOutBack(t) {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  function refreshTapIncomes() {
+    for (const key of ["p1", "p2"]) {
+      const p = state.players[key];
+      p.tapIncome = getTapIncome(p.mineLevel, state.round, p.castleHp);
+    }
+  }
+
+  function clearFx() {
+    state.projectiles.length = 0;
+    state.flames.length = 0;
+    state.ripples.length = 0;
+    state.coins.length = 0;
+    state.particles.length = 0;
+    state.floats.length = 0;
+  }
+
+  function initDemoBattle() {
+    state.units.length = 0;
+    clearFx();
+    state.players.p1 = makePlayer("p1");
+    state.players.p2 = makePlayer("p2");
+    state.players.p1.castleHp = 1000;
+    state.players.p2.castleHp = 1000;
+    const L = Renderer.getLayout();
+    const demoTypes = ["infantry", "shield", "archer", "cavalry", "mage", "catapult", "dragon"];
+    for (const team of ["p1", "p2"]) {
+      for (let i = 0; i < 7; i++) {
+        const type = demoTypes[i];
+        const def = UNIT_MAP[type];
+        const col = i % 5;
+        const row = (type === "archer" || type === "mage" || type === "catapult") ? 2 : (i >= 5 ? 1 : 0);
+        const cell = Renderer.getCellCenter(team, row, col);
+        const count = (type === "dragon" || type === "catapult") ? 1 : 2;
+        for (let k = 0; k < count; k++) {
+          state.units.push(createUnitEntity(team, def, cell.x + (k - (count - 1) * 0.5) * 14, cell.y, row, col, null));
+        }
+      }
+    }
+    state.demoTimer = 0;
+    if (L) state.shake = 0;
+  }
+
+  function createUnitEntity(team, def, x, y, originRow, originCol, savedHp) {
+    return {
+      uid: nextUnitUid++,
+      team,
+      type: def.id,
+      x,
+      y,
+      originRow,
+      originCol,
+      hp: savedHp != null ? Math.max(1, Math.min(def.hp, savedHp)) : def.hp,
+      maxHp: def.hp,
+      atk: def.atk,
+      range: def.range,
+      speed: def.speed,
+      cooldown: def.cooldown,
+      cdLeft: Math.random() * def.cooldown * 0.45,
+      radius: def.radius,
+      flying: def.flying,
+      ranged: def.ranged,
+      aoe: def.aoe,
+      cavResist: def.cavResist,
+      vsRanged: def.vsRanged,
+      castleMult: def.castleMult,
+      projectile: def.projectile,
+      walkPhase: Math.random() * Math.PI * 2,
+      spawnScale: 0.2,
+      spawnAge: 0,
+      flash: 0,
+      armRecoil: 0,
+      vyKnock: 0
+    };
+  }
+
+  function emitUI(force) {
+    if (!onStateChange) return;
+    if (force) {
+      uiEmitAccum = 0;
+      onStateChange(state);
+      return;
+    }
+    uiEmitAccum = 0;
+    onStateChange(state);
+  }
+
+  function init(callbacks) {
+    onStateChange = callbacks && callbacks.onStateChange ? callbacks.onStateChange : null;
+    goldTargetGetter = callbacks && callbacks.getGoldTarget ? callbacks.getGoldTarget : null;
+    initDemoBattle();
+    emitUI(true);
+    if (!rafId) {
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  function setDifficulty(diff) {
+    if (CPU_CONFIG[diff]) {
+      state.difficulty = diff;
+      emitUI(true);
+    }
+  }
+
+  function startMatch(mode) {
+    state.mode = mode === "cpu" ? "cpu" : "2p";
+    state.round = 1;
+    state.winner = null;
+    state.units.length = 0;
+    clearFx();
+    state.players.p1 = makePlayer("p1");
+    state.players.p2 = makePlayer("p2");
+    state.shake = 0;
+    state.mineAlpha = 0;
+    state.gridAlpha = 0;
+    enterTapPhase();
+  }
+
+  function goToTitle() {
+    state.phase = "title";
+    state.winner = null;
+    state.bonusP1 = null;
+    state.bonusP2 = null;
+    state.mineAlpha = 0;
+    state.gridAlpha = 0;
+    initDemoBattle();
+    emitUI(true);
+  }
+
+  function enterTapPhase() {
+    state.phase = "tap";
+    state.timer = CONST.TAP_DURATION;
+    state.dashActive = false;
+    state.dashTimer = 0;
+    state.players.p1.ready = false;
+    state.players.p2.ready = false;
+    state.bonusP1 = null;
+    state.bonusP2 = null;
+    state.bonusSpawnedP1 = 0;
+    state.bonusSpawnedP2 = 0;
+    state.nextBonusAtP1 = 3.0 + Math.random() * 2.4;
+    state.nextBonusAtP2 = 3.0 + Math.random() * 2.4;
+    state.cpuTapAccum = 0;
+    state.cpuPlacedThisRound = false;
+    refreshTapIncomes();
+    emitUI(true);
+  }
+
+  function enterPlacePhase() {
+    state.phase = "place";
+    state.timer = 0;
+    state.bonusP1 = null;
+    state.bonusP2 = null;
+    state.players.p1.ready = false;
+    state.players.p2.ready = false;
+    state.cpuPlacedThisRound = false;
+    refreshTapIncomes();
+    if (state.mode === "cpu") {
+      // CPU builds quietly during Phase 2 so it never slows down the player
+      runCpuPlacement();
+      state.players.p2.ready = true;
+    }
+    emitUI(true);
+  }
+
+  function enterCountdownPhase() {
+    state.phase = "countdown";
+    state.timer = CONST.COUNTDOWN_DURATION;
+    lastCountdownShown = 4;
+    emitUI(true);
+  }
+
+  function enterBattlePhase() {
+    state.phase = "battle";
+    state.timer = CONST.BATTLE_DURATION;
+    state.dashActive = false;
+    state.dashTimer = 0;
+    state.units.length = 0;
+    state.projectiles.length = 0;
+    state.flames.length = 0;
+
+    // Spawn squads from both grids
+    for (const team of ["p1", "p2"]) {
+      const p = state.players[team];
+      for (let r = 0; r < CONST.GRID_ROWS; r++) {
+        for (let c = 0; c < CONST.GRID_COLS; c++) {
+          const slot = p.grid[r][c];
+          if (!slot) continue;
+          const def = UNIT_MAP[slot.type];
+          if (!def) continue;
+          const cell = Renderer.getCellCenter(team, r, c);
+          if (slot.survivor && slot.savedUnits && slot.savedUnits.length > 0) {
+            for (let i = 0; i < slot.savedUnits.length; i++) {
+              const sv = slot.savedUnits[i];
+              const ox = (i - (slot.savedUnits.length - 1) * 0.5) * 14;
+              const oy = ((i % 2) - 0.5) * 8;
+              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, sv.hp));
+            }
+          } else {
+            const count = def.squadSize;
+            for (let i = 0; i < count; i++) {
+              let ox = 0;
+              let oy = 0;
+              if (count === 2) {
+                ox = (i === 0 ? -10 : 10);
+              } else if (count === 3) {
+                if (i === 0) { ox = 0; oy = team === "p1" ? -6 : 6; }
+                else if (i === 1) { ox = -10; oy = team === "p1" ? 6 : -6; }
+                else { ox = 10; oy = team === "p1" ? 6 : -6; }
+              } else if (count === 4) {
+                ox = i % 2 === 0 ? -9 : 9;
+                oy = i < 2 ? -6 : 6;
+              }
+              state.units.push(createUnitEntity(team, def, cell.x + ox, cell.y + oy, r, c, null));
+            }
+          }
+        }
+      }
+    }
+
+    // If neither team has any units, skip cleanly to next Phase 1
+    if (state.units.length === 0) {
+      finishRoundAndAdvance();
+      return;
+    }
+
+    emitUI(true);
+  }
+
+  function finishRoundAndAdvance() {
+    // Save surviving units back onto each team's grid
+    for (const team of ["p1", "p2"]) {
+      const p = state.players[team];
+      const nextGrid = makeEmptyGrid();
+      const grouped = {};
+      for (let i = 0; i < state.units.length; i++) {
+        const u = state.units[i];
+        if (u.team !== team || u.hp <= 0) continue;
+        const key = u.originRow + ":" + u.originCol + ":" + u.type;
+        if (!grouped[key]) {
+          grouped[key] = { row: u.originRow, col: u.originCol, type: u.type, units: [] };
+        }
+        grouped[key].units.push({ hp: u.hp, maxHp: u.maxHp });
+      }
+      const list = Object.values(grouped);
+      for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        const def = UNIT_MAP[g.type];
+        if (!def) continue;
+        let rr = g.row;
+        let cc = g.col;
+        if (rr < 0 || rr >= CONST.GRID_ROWS || cc < 0 || cc >= CONST.GRID_COLS || nextGrid[rr][cc]) {
+          const empty = findFirstEmptyCell(nextGrid, def.ranged);
+          if (!empty) continue;
+          rr = empty.row;
+          cc = empty.col;
+        }
+        const totalHp = g.units.reduce(function (s, x) { return s + x.hp; }, 0);
+        const totalMax = def.hp * def.squadSize;
+        nextGrid[rr][cc] = {
+          type: g.type,
+          cost: def.cost,
+          bounce: 1,
+          bounceAge: 1,
+          survivor: true,
+          count: g.units.length,
+          hpRatio: Math.max(0.1, Math.min(1, totalHp / totalMax)),
+          savedUnits: g.units
+        };
+      }
+      p.grid = nextGrid;
+    }
+
+    state.units.length = 0;
+    state.projectiles.length = 0;
+    state.flames.length = 0;
+
+    if (state.players.p1.castleHp <= 0 || state.players.p2.castleHp <= 0) {
+      declareWinner();
+      return;
+    }
+
+    state.round += 1;
+    enterTapPhase();
+  }
+
+  function declareWinner() {
+    state.phase = "result";
+    const hp1 = state.players.p1.castleHp;
+    const hp2 = state.players.p2.castleHp;
+    if (hp1 <= 0 && hp2 <= 0) state.winner = "draw";
+    else if (hp2 <= 0) state.winner = "p1";
+    else state.winner = "p2";
+    Sound.playWin();
+
+    // Gentle celebratory geometric burst
+    const L = Renderer.getLayout();
+    const color = state.winner === "p1" ? COLORS.blue.main : state.winner === "p2" ? COLORS.red.main : COLORS.gold;
+    for (let i = 0; i < 26; i++) {
+      const a = (Math.PI * 2 * i) / 26;
+      const spd = 70 + Math.random() * 140;
+      state.particles.push({
+        x: L.width * 0.5,
+        y: L.height * 0.5,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 3.5 + Math.random() * 3.5,
+        color: i % 3 === 0 ? COLORS.gold : color,
+        age: 0,
+        maxAge: 0.9 + Math.random() * 0.45
+      });
+    }
+    emitUI(true);
+  }
+
+  function findFirstEmptyCell(grid, preferBack) {
+    const rows = preferBack ? [2, 1, 0] : [0, 1, 2];
+    const cols = [2, 1, 3, 0, 4];
+    for (const r of rows) {
+      for (const c of cols) {
+        if (!grid[r][c]) return { row: r, col: c };
+      }
+    }
+    return null;
+  }
+
+  // ===== Actions =====
+  function spawnCoinFly(team, sx, sy, count) {
+    const L = Renderer.getLayout();
+    let tx = L.width * 0.72;
+    let ty = team === "p1" ? L.height - 26 : 26;
+    if (goldTargetGetter) {
+      const tgt = goldTargetGetter(team);
+      if (tgt) {
+        tx = tgt.x;
+        ty = tgt.y;
+      }
+    }
+    const n = Math.min(3, count || 1);
+    for (let i = 0; i < n; i++) {
+      state.coins.push({
+        sx,
+        sy,
+        tx,
+        ty,
+        curveX: (Math.random() - 0.5) * 80,
+        arc: (team === "p1" ? 45 : -45) + (Math.random() - 0.5) * 28,
+        age: -i * 0.035,
+        maxAge: 0.46
+      });
+    }
+  }
+
+  function tapMine(team, px, py) {
+    if (state.phase !== "tap") return false;
+    const p = state.players[team];
+    const L = Renderer.getLayout();
+    const mine = team === "p1" ? L.p1Mine : L.p2Mine;
+
+    // Check bonus ring first
+    const bonus = team === "p1" ? state.bonusP1 : state.bonusP2;
+    if (bonus && bonus.active && px != null && py != null) {
+      const dx = px - bonus.x;
+      const dy = py - bonus.y;
+      if (dx * dx + dy * dy <= (bonus.r + 14) * (bonus.r + 14)) {
+        claimBonus(team);
+        return true;
+      }
+    }
+
+    const income = p.tapIncome;
+    p.gold += income;
+    p.goldPop = 1;
+
+    // Spring impulse on mine node
+    p.mineScale = 0.87;
+    p.mineScaleVel = 4.2;
+
+    const fxX = px != null ? (mine.x * 0.65 + px * 0.35) : mine.x;
+    const fxY = py != null ? (mine.y * 0.65 + py * 0.35) : mine.y;
+
+    state.ripples.push({
+      x: mine.x,
+      y: mine.y,
+      r0: mine.r * 0.72,
+      r1: mine.r * 1.48,
+      color: p.castleHp <= CONST.COMEBACK_HP ? COLORS.comeback : COLORS.gold,
+      lineWidth: 4,
+      alpha: 0.58,
+      age: 0,
+      maxAge: 0.38
+    });
+
+    spawnCoinFly(team, fxX, fxY, 1);
+
+    const floatAngle = (team === "p1" ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 1.45;
+    const floatR = mine.r * (0.95 + Math.random() * 0.2);
+    state.floats.push({
+      x: mine.x + Math.cos(floatAngle) * floatR,
+      y: mine.y + Math.sin(floatAngle) * floatR,
+      text: "+" + income + "G",
+      color: COLORS.goldDark,
+      size: 13,
+      rotated: team === "p2" && state.mode === "2p",
+      age: 0,
+      maxAge: 0.5
+    });
+
+    Sound.playTap(team);
+    emitUI(true);
+    return true;
+  }
+
+  function claimBonus(team) {
+    const bonus = team === "p1" ? state.bonusP1 : state.bonusP2;
+    if (!bonus || !bonus.active) return false;
+    const p = state.players[team];
+    const val = bonus.value;
+    p.gold += val;
+    p.goldPop = 1;
+    bonus.active = false;
+
+    state.ripples.push({
+      x: bonus.x,
+      y: bonus.y,
+      r0: bonus.r * 0.5,
+      r1: bonus.r * 2.4,
+      color: COLORS.gold,
+      lineWidth: 5,
+      alpha: 0.85,
+      age: 0,
+      maxAge: 0.48
+    });
+    spawnCoinFly(team, bonus.x, bonus.y, 3);
+    state.floats.push({
+      x: bonus.x,
+      y: bonus.y,
+      text: "+" + val + "G!",
+      color: COLORS.goldDark,
+      size: 16,
+      rotated: team === "p2" && state.mode === "2p",
+      age: 0,
+      maxAge: 0.78
+    });
+    Sound.playBonus();
+    emitUI(true);
+    return true;
+  }
+
+  function selectUnit(team, unitId) {
+    if (!UNIT_MAP[unitId]) return;
+    state.players[team].selectedUnit = unitId;
+    Sound.playPlace();
+    emitUI(true);
+  }
+
+  function upgradeMine(team) {
+    if (state.phase !== "place") return false;
+    const p = state.players[team];
+    if (p.ready) return false;
+    const cost = getMineCost(p.mineLevel);
+    if (p.gold < cost) return false;
+    p.gold -= cost;
+    p.mineLevel += 1;
+    refreshTapIncomes();
+    p.goldPop = 1;
+    const L = Renderer.getLayout();
+    const c = team === "p1" ? L.p1Castle : L.p2Castle;
+    state.floats.push({
+      x: c.x,
+      y: c.y + (team === "p1" ? -42 : 42),
+      text: "鉱山 Lv" + (p.mineLevel + 1),
+      color: COLORS.goldDark,
+      size: 14,
+      rotated: team === "p2" && state.mode === "2p",
+      age: 0,
+      maxAge: 0.75
+    });
+    Sound.playUpgrade();
+    emitUI(true);
+    return true;
+  }
+
+  function handleGridTap(team, row, col) {
+    if (state.phase !== "place") return false;
+    const p = state.players[team];
+    if (p.ready) return false;
+    if (row < 0 || row >= CONST.GRID_ROWS || col < 0 || col >= CONST.GRID_COLS) return false;
+
+    const existing = p.grid[row][col];
+    const cell = Renderer.getCellCenter(team, row, col);
+
+    if (existing) {
+      // Refund full cost and remove unit smoothly
+      const refund = existing.cost != null ? existing.cost : (UNIT_MAP[existing.type] ? UNIT_MAP[existing.type].cost : 0);
+      p.gold += refund;
+      p.grid[row][col] = null;
+      p.goldPop = 1;
+      state.ripples.push({
+        x: cell.x,
+        y: cell.y,
+        r0: 10,
+        r1: 28,
+        color: COLORS.gold,
+        lineWidth: 2.5,
+        alpha: 0.55,
+        age: 0,
+        maxAge: 0.32
+      });
+      state.floats.push({
+        x: cell.x,
+        y: cell.y,
+        text: "+" + refund + "G",
+        color: COLORS.goldDark,
+        size: 12,
+        rotated: team === "p2" && state.mode === "2p",
+        age: 0,
+        maxAge: 0.55
+      });
+      Sound.playRefund();
+      emitUI(true);
+      return true;
+    }
+
+    const def = UNIT_MAP[p.selectedUnit];
+    if (!def || p.gold < def.cost) return false;
+    p.gold -= def.cost;
+    p.grid[row][col] = {
+      type: def.id,
+      cost: def.cost,
+      bounce: 0.01,
+      bounceAge: 0,
+      survivor: false,
+      count: def.squadSize,
+      hpRatio: 1,
+      savedUnits: null
+    };
+    state.ripples.push({
+      x: cell.x,
+      y: cell.y,
+      r0: 8,
+      r1: 30,
+      color: team === "p1" ? COLORS.blue.main : COLORS.red.main,
+      lineWidth: 2.5,
+      alpha: 0.45,
+      age: 0,
+      maxAge: 0.3
+    });
+    Sound.playPlace();
+    emitUI(true);
+    return true;
+  }
+
+  function toggleReady(team) {
+    if (state.phase !== "place") return false;
+    const p = state.players[team];
+    p.ready = !p.ready;
+
+    if (state.players.p1.ready && state.players.p2.ready) {
+      Sound.playOk(true);
+      enterCountdownPhase();
+    } else {
+      Sound.playOk(false);
+      emitUI(true);
+    }
+    return true;
+  }
+
+  function handleCanvasTap(px, py) {
+    if (state.phase === "title" || state.phase === "result" || state.phase === "countdown" || state.phase === "battle") {
+      return false;
+    }
+    const L = Renderer.getLayout();
+    const isP1Side = py >= L.riverY;
+    const team = isP1Side ? "p1" : "p2";
+    if (state.mode === "cpu" && team === "p2") return false;
+
+    if (state.phase === "tap") {
+      return tapMine(team, px, py);
+    }
+    if (state.phase === "place") {
+      const hit = Renderer.hitTestGrid(team, px, py);
+      if (hit) return handleGridTap(team, hit.row, hit.col);
+    }
+    return false;
+  }
+
+  // ===== CPU AI =====
+  function runCpuTap(dt) {
+    if (state.mode !== "cpu" || state.phase !== "tap") return;
+    const cfg = CPU_CONFIG[state.difficulty] || CPU_CONFIG.normal;
+    state.cpuTapAccum += dt * cfg.tapRate * (1 - cfg.tapJitter * 0.5 + Math.random() * cfg.tapJitter);
+    while (state.cpuTapAccum >= 1) {
+      state.cpuTapAccum -= 1;
+      const L = Renderer.getLayout();
+      const ox = (Math.random() - 0.5) * L.p2Mine.r * 0.9;
+      const oy = (Math.random() - 0.5) * L.p2Mine.r * 0.9;
+      tapMine("p2", L.p2Mine.x + ox, L.p2Mine.y + oy);
+    }
+    if (state.bonusP2 && state.bonusP2.active && state.bonusP2.ttl < state.bonusP2.maxTtl - 0.7) {
+      if (Math.random() < dt * cfg.bonusChance * 2.2) {
+        claimBonus("p2");
+      }
+    }
+  }
+
+  function runCpuPlacement() {
+    if (state.cpuPlacedThisRound) return;
+    state.cpuPlacedThisRound = true;
+    const cfg = CPU_CONFIG[state.difficulty] || CPU_CONFIG.normal;
+    const p = state.players.p2;
+
+    // Maybe upgrade mine in early rounds
+    const mineTarget = cfg.mineGoalBase + Math.floor((state.round - 1) * 0.8);
+    if (p.mineLevel < mineTarget && state.round <= 5) {
+      const cost = getMineCost(p.mineLevel);
+      if (p.gold >= cost && Math.random() < cfg.mineChance) {
+        p.gold -= cost;
+        p.mineLevel += 1;
+        refreshTapIncomes();
+      }
+    }
+
+    // Buy units until out of gold or grid full
+    let guard = 0;
+    while (guard < 24) {
+      guard += 1;
+      const affordable = UNITS.filter(function (u) { return u.cost <= p.gold; });
+      if (affordable.length === 0) break;
+
+      let chosen;
+      if (Math.random() < cfg.smartOrder) {
+        // Pick among top 2 most expensive affordable units for strong army composition
+        affordable.sort(function (a, b) { return b.cost - a.cost; });
+        const pool = affordable.slice(0, Math.min(2, affordable.length));
+        chosen = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        chosen = affordable[Math.floor(Math.random() * affordable.length)];
+      }
+
+      const empty = findFirstEmptyCell(p.grid, chosen.ranged);
+      if (!empty) break;
+
+      p.gold -= chosen.cost;
+      p.grid[empty.row][empty.col] = {
+        type: chosen.id,
+        cost: chosen.cost,
+        bounce: 0.01,
+        bounceAge: 0,
+        survivor: false,
+        count: chosen.squadSize,
+        hpRatio: 1,
+        savedUnits: null
+      };
+    }
+  }
+
+  // ===== Battle Simulation =====
+  function canTarget(attacker, defender) {
+    if (defender.hp <= 0 || defender.team === attacker.team) return false;
+    // Dragons fly: melee units cannot hit them
+    if (defender.flying && !attacker.ranged) return false;
+    return true;
+  }
+
+  function applyDamageToUnit(attacker, target, baseDamage, isDemo) {
+    let dmg = baseDamage;
+    if (attacker.type === "cavalry" && target.ranged) {
+      dmg *= attacker.vsRanged;
+    }
+    if (attacker.type === "cavalry" && target.type === "shield") {
+      dmg *= target.cavResist;
+    }
+    target.hp -= dmg;
+    target.flash = 0.06; // 60ms soft white flash
+    // Gentle knockback away from attacker
+    const dir = attacker.team === "p1" ? -1 : 1;
+    target.y += dir * (target.type === "shield" ? 1.5 : 3.2);
+
+    if (!isDemo) Sound.playHit();
+
+    if (target.hp <= 0) {
+      const pal = target.team === "p1" ? COLORS.blue : COLORS.red;
+      for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 25 + Math.random() * 55;
+        state.particles.push({
+          x: target.x,
+          y: target.y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          r: 2.2 + Math.random() * 2.2,
+          color: i === 0 ? "#FFFFFF" : pal.main,
+          age: 0,
+          maxAge: 0.34 + Math.random() * 0.16
+        });
+      }
+    }
+  }
+
+  function applyDamageToCastle(attacker, enemyTeam, dmg, isDemo) {
+    if (isDemo) return;
+    const ep = state.players[enemyTeam];
+    if (ep.castleHp <= 0) return;
+    ep.castleHp = Math.max(0, ep.castleHp - Math.round(dmg * attacker.castleMult));
+    ep.castleFlash = 0.065;
+    ep.castleScale = 0.95;
+    ep.castleScaleVel = 2.6;
+    state.shake = Math.min(4.5, Math.max(state.shake, attacker.type === "catapult" || attacker.type === "dragon" ? 4.0 : 2.2));
+    Sound.playCastleHit();
+
+    const L = Renderer.getLayout();
+    const c = enemyTeam === "p1" ? L.p1Castle : L.p2Castle;
+    state.ripples.push({
+      x: c.x + (Math.random() - 0.5) * c.w * 0.4,
+      y: c.y + (enemyTeam === "p1" ? -c.h * 0.4 : c.h * 0.4),
+      r0: 6,
+      r1: 28,
+      color: enemyTeam === "p1" ? COLORS.blue.main : COLORS.red.main,
+      lineWidth: 3,
+      alpha: 0.5,
+      age: 0,
+      maxAge: 0.32
+    });
+    emitUI(false);
+  }
+
+  function spawnAttack(u, targetX, targetY, targetUnit, enemyTeam, isDemo) {
+    if (u.type === "catapult") u.armRecoil = 1.0;
+
+    if (!u.ranged) {
+      if (targetUnit) {
+        applyDamageToUnit(u, targetUnit, u.atk, isDemo);
+      } else {
+        applyDamageToCastle(u, enemyTeam, u.atk, isDemo);
+      }
+      return;
+    }
+
+    if (u.projectile === "flame") {
+      state.flames.push({
+        team: u.team,
+        sx: u.x,
+        sy: u.y + (u.team === "p1" ? -10 : 10),
+        tx: targetX,
+        ty: targetY,
+        age: 0,
+        maxAge: 0.24
+      });
+      if (!isDemo) Sound.playFlame();
+      applyAoeDamage(u, targetX, targetY, u.aoe, enemyTeam, isDemo);
+      return;
+    }
+
+    const dist = Math.hypot(targetX - u.x, targetY - u.y);
+    const speed = u.projectile === "rock" ? 210 : u.projectile === "orb" ? 240 : 340;
+    const duration = Math.max(0.16, Math.min(0.95, dist / speed));
+    state.projectiles.push({
+      team: u.team,
+      kind: u.projectile,
+      attackerType: u.type,
+      attackerRef: u,
+      sx: u.x,
+      sy: u.y,
+      tx: targetX,
+      ty: targetY,
+      dist,
+      t: 0,
+      duration,
+      atk: u.atk,
+      aoe: u.aoe,
+      targetUid: targetUnit ? targetUnit.uid : null,
+      hitsCastle: !targetUnit,
+      enemyTeam,
+      isDemo
+    });
+
+    if (!isDemo) {
+      if (u.projectile === "arrow") Sound.playArrow();
+      else if (u.projectile === "orb") Sound.playMagic();
+      else if (u.projectile === "rock") Sound.playRock();
+    }
+  }
+
+  function applyAoeDamage(attacker, x, y, radius, enemyTeam, isDemo) {
+    let hitAnyUnit = false;
+    const r2 = radius * radius;
+    for (let i = 0; i < state.units.length; i++) {
+      const en = state.units[i];
+      if (!canTarget(attacker, en)) continue;
+      const dx = en.x - x;
+      const dy = en.y - y;
+      if (dx * dx + dy * dy <= r2) {
+        applyDamageToUnit(attacker, en, attacker.atk, isDemo);
+        hitAnyUnit = true;
+      }
+    }
+    const L = Renderer.getLayout();
+    const c = enemyTeam === "p1" ? L.p1Castle : L.p2Castle;
+    const cDistY = Math.abs(y - c.y);
+    if (!hitAnyUnit || cDistY <= c.h * 0.5 + radius * 0.7) {
+      if (cDistY <= c.h * 0.5 + radius * 0.8) {
+        applyDamageToCastle(attacker, enemyTeam, attacker.atk, isDemo);
+      }
+    }
+
+    state.ripples.push({
+      x,
+      y,
+      r0: 6,
+      r1: radius,
+      color: attacker.team === "p1" ? COLORS.blue.main : COLORS.red.main,
+      lineWidth: attacker.type === "catapult" ? 4.5 : 3.2,
+      alpha: 0.52,
+      age: 0,
+      maxAge: 0.36
+    });
+  }
+
+  function updateBattle(dt, isDemo) {
+    const L = Renderer.getLayout();
+
+    // Update units
+    for (let i = 0; i < state.units.length; i++) {
+      const u = state.units[i];
+      if (u.hp <= 0) continue;
+
+      u.spawnAge += dt;
+      if (u.spawnAge < 0.25) {
+        u.spawnScale = Math.max(0.05, easeOutBack(u.spawnAge / 0.25));
+      } else {
+        u.spawnScale = 1;
+      }
+      if (u.flash > 0) u.flash = Math.max(0, u.flash - dt);
+      if (u.armRecoil > 0) u.armRecoil = Math.max(0, u.armRecoil - dt * 3.5);
+      if (u.cdLeft > 0) u.cdLeft -= dt;
+
+      const enemyTeam = u.team === "p1" ? "p2" : "p1";
+      const enemyCastle = enemyTeam === "p1" ? L.p1Castle : L.p2Castle;
+      const forwardDir = u.team === "p1" ? -1 : 1;
+
+      // Find nearest valid enemy unit (skip during full dash unless already close)
+      let bestTarget = null;
+      let bestDist = Infinity;
+      if (!state.dashActive) {
+        for (let j = 0; j < state.units.length; j++) {
+          const other = state.units[j];
+          if (!canTarget(u, other)) continue;
+          const d = Math.hypot(other.x - u.x, other.y - u.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestTarget = other;
+          }
+        }
+      }
+
+      const castleEdgeY = enemyCastle.y + (enemyTeam === "p1" ? -enemyCastle.h * 0.5 : enemyCastle.h * 0.5);
+      const castleDx = Math.max(0, Math.abs(u.x - enemyCastle.x) - enemyCastle.w * 0.42);
+      const castleDy = Math.abs(u.y - castleEdgeY);
+      const castleDist = Math.hypot(castleDx, castleDy);
+
+      let moveSpeed = u.speed * (state.dashActive ? 1.85 : 1);
+      let inRange = false;
+
+      if (bestTarget && (bestDist <= u.range + bestTarget.radius)) {
+        inRange = true;
+        if (u.cdLeft <= 0) {
+          spawnAttack(u, bestTarget.x, bestTarget.y, bestTarget, enemyTeam, isDemo);
+          u.cdLeft = u.cooldown;
+        }
+      } else if (castleDist <= u.range + u.radius * 0.5) {
+        inRange = true;
+        if (u.cdLeft <= 0) {
+          const hitX = Math.max(enemyCastle.x - enemyCastle.w * 0.35, Math.min(enemyCastle.x + enemyCastle.w * 0.35, u.x));
+          spawnAttack(u, hitX, castleEdgeY, null, enemyTeam, isDemo);
+          u.cdLeft = u.cooldown;
+        }
+      }
+
+      if (!inRange) {
+        let tx = enemyCastle.x;
+        let ty = castleEdgeY;
+        if (bestTarget && castleDist > bestDist * 0.85) {
+          tx = bestTarget.x;
+          ty = bestTarget.y;
+        }
+        const dx = tx - u.x;
+        const dy = ty - u.y;
+        const d = Math.hypot(dx, dy) || 1;
+        u.x += (dx / d) * moveSpeed * dt;
+        u.y += (dy / d) * moveSpeed * dt;
+        u.walkPhase += dt * (u.type === "cavalry" ? 13 : u.type === "dragon" ? 5 : 9);
+      } else {
+        u.walkPhase += dt * (u.type === "dragon" ? 5 : 2.5);
+        // tiny bias forward for melee when blocked
+        if (bestTarget && Math.abs(bestTarget.y - u.y) > 4) {
+          u.y += forwardDir * 2 * dt;
+        }
+      }
+
+      // Clamp horizontally inside canvas margin
+      const minX = 16 + u.radius;
+      const maxX = L.width - 16 - u.radius;
+      if (u.x < minX) u.x = minX;
+      if (u.x > maxX) u.x = maxX;
+    }
+
+    // Gentle separation so squads stay readable (not stacked on 1 point)
+    for (let i = 0; i < state.units.length; i++) {
+      const a = state.units[i];
+      if (a.hp <= 0) continue;
+      for (let j = i + 1; j < state.units.length; j++) {
+        const b = state.units[j];
+        if (b.hp <= 0 || a.flying !== b.flying) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const minD = (a.radius + b.radius) * 0.96;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.001 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.22;
+          const nx = dx / d;
+          const ny = dy / d;
+          a.x -= nx * push;
+          a.y -= ny * push;
+          b.x += nx * push;
+          b.y += ny * push;
+        }
+      }
+    }
+
+    // Remove dead units
+    for (let i = state.units.length - 1; i >= 0; i--) {
+      if (state.units[i].hp <= 0) {
+        state.units.splice(i, 1);
+      }
+    }
+
+    // Update projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const pr = state.projectiles[i];
+      pr.t += dt / pr.duration;
+      if (pr.t >= 1) {
+        if (pr.aoe > 0) {
+          applyAoeDamage(pr.attackerRef, pr.tx, pr.ty, pr.aoe, pr.enemyTeam, pr.isDemo);
+        } else if (pr.hitsCastle) {
+          applyDamageToCastle(pr.attackerRef, pr.enemyTeam, pr.atk, pr.isDemo);
+        } else {
+          const target = state.units.find(function (x) { return x.uid === pr.targetUid && x.hp > 0; });
+          if (target) {
+            applyDamageToUnit(pr.attackerRef, target, pr.atk, pr.isDemo);
+          } else {
+            // Arrow falls gently if target already died
+            state.particles.push({
+              x: pr.tx, y: pr.ty, vx: 0, vy: 0, r: 2.5,
+              color: "#D5CCB5", age: 0, maxAge: 0.22
+            });
+          }
+        }
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    if (isDemo) {
+      state.demoTimer += dt;
+      const p1Alive = state.units.some(function (u) { return u.team === "p1"; });
+      const p2Alive = state.units.some(function (u) { return u.team === "p2"; });
+      if (!p1Alive || !p2Alive || state.demoTimer > 14) {
+        initDemoBattle();
+      }
+      return;
+    }
+
+    // Real battle win/end checks
+    if (state.players.p1.castleHp <= 0 || state.players.p2.castleHp <= 0) {
+      declareWinner();
+      return;
+    }
+
+    const p1Alive = state.units.some(function (u) { return u.team === "p1"; });
+    const p2Alive = state.units.some(function (u) { return u.team === "p2"; });
+    if (!p1Alive || !p2Alive) {
+      if (!state.dashActive) {
+        state.dashActive = true;
+        state.dashTimer = 2.6;
+        emitUI(true);
+      } else {
+        state.dashTimer -= dt;
+        if (state.dashTimer <= 0) {
+          finishRoundAndAdvance();
+        }
+      }
+      return;
+    }
+
+    if (!state.dashActive) {
+      state.timer = Math.max(0, state.timer - dt);
+      if (state.timer <= 0) {
+        state.dashActive = true;
+        state.dashTimer = CONST.DASH_DURATION;
+        emitUI(true);
+      }
+    } else {
+      state.dashTimer -= dt;
+      if (state.dashTimer <= 0) {
+        finishRoundAndAdvance();
+      }
+    }
+  }
+
+  function updateBonusRings(dt) {
+    if (state.phase !== "tap") return;
+    const L = Renderer.getLayout();
+    const elapsed = CONST.TAP_DURATION - state.timer;
+
+    for (const team of ["p1", "p2"]) {
+      const bonusKey = team === "p1" ? "bonusP1" : "bonusP2";
+      const spawnedKey = team === "p1" ? "bonusSpawnedP1" : "bonusSpawnedP2";
+      const nextAtKey = team === "p1" ? "nextBonusAtP1" : "nextBonusAtP2";
+      const mine = team === "p1" ? L.p1Mine : L.p2Mine;
+
+      const cur = state[bonusKey];
+      if (cur && cur.active) {
+        cur.ttl -= dt;
+        cur.spawnScale = Math.min(1, cur.spawnScale + dt * 5.5);
+        if (cur.ttl <= 0) cur.active = false;
+      } else if (state[spawnedKey] < 2 && elapsed >= state[nextAtKey] && state.timer > 1.8) {
+        const angle = (Math.random() < 0.5 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.1;
+        const dist = mine.r + 36;
+        const bx = Math.max(44, Math.min(L.width - 44, mine.x + Math.cos(angle) * dist));
+        const by = mine.y + Math.sin(angle) * (mine.r * 0.55);
+        state[bonusKey] = {
+          active: true,
+          team,
+          rotated: team === "p2" && state.mode === "2p",
+          x: bx,
+          y: by,
+          r: 21,
+          value: Math.round(CONST.BONUS_RING_GOLD * getRoundMult(state.round)),
+          ttl: 2.8,
+          maxTtl: 2.8,
+          spawnScale: 0.2
+        };
+        state[spawnedKey] += 1;
+        state[nextAtKey] = elapsed + 3.6 + Math.random() * 1.8;
+      }
+    }
+  }
+
+  function updateSpringsAndFx(dt) {
+    // Springs for mines & castles
+    for (const key of ["p1", "p2"]) {
+      const p = state.players[key];
+      // Damped harmonic spring -> 1.0
+      const mk = 240;
+      const md = 16;
+      const ma = -mk * (p.mineScale - 1) - md * p.mineScaleVel;
+      p.mineScaleVel += ma * dt;
+      p.mineScale += p.mineScaleVel * dt;
+
+      const ca = -260 * (p.castleScale - 1) - 18 * p.castleScaleVel;
+      p.castleScaleVel += ca * dt;
+      p.castleScale += p.castleScaleVel * dt;
+
+      if (p.castleFlash > 0) p.castleFlash = Math.max(0, p.castleFlash - dt);
+      if (p.goldPop > 0) p.goldPop = Math.max(0, p.goldPop - dt * 5);
+
+      // Placement bounce animation (0 -> 1.15 -> 1.0)
+      for (let r = 0; r < CONST.GRID_ROWS; r++) {
+        for (let c = 0; c < CONST.GRID_COLS; c++) {
+          const sl = p.grid[r][c];
+          if (sl && sl.bounceAge != null && sl.bounceAge < 0.26) {
+            sl.bounceAge += dt;
+            const t = Math.min(1, sl.bounceAge / 0.26);
+            sl.bounce = easeOutBack(t);
+          } else if (sl) {
+            sl.bounce = 1;
+          }
+        }
+      }
+    }
+
+    // Fade alphas smoothly
+    const targetMine = state.phase === "tap" ? 1 : 0;
+    const targetGrid = state.phase === "place" || state.phase === "countdown" ? 1 : 0;
+    state.mineAlpha += (targetMine - state.mineAlpha) * Math.min(1, dt * 11);
+    state.gridAlpha += (targetGrid - state.gridAlpha) * Math.min(1, dt * 11);
+
+    if (state.shake > 0) {
+      state.shake = Math.max(0, state.shake - dt * 22);
+    }
+
+    for (let i = state.flames.length - 1; i >= 0; i--) {
+      state.flames[i].age += dt;
+      if (state.flames[i].age >= state.flames[i].maxAge) state.flames.splice(i, 1);
+    }
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      state.ripples[i].age += dt;
+      if (state.ripples[i].age >= state.ripples[i].maxAge) state.ripples.splice(i, 1);
+    }
+    for (let i = state.coins.length - 1; i >= 0; i--) {
+      state.coins[i].age += dt;
+      if (state.coins[i].age >= state.coins[i].maxAge) state.coins.splice(i, 1);
+    }
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.age += dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      if (pt.age >= pt.maxAge) state.particles.splice(i, 1);
+    }
+    for (let i = state.floats.length - 1; i >= 0; i--) {
+      state.floats[i].age += dt;
+      if (state.floats[i].age >= state.floats[i].maxAge) state.floats.splice(i, 1);
+    }
+  }
+
+  function step(dt) {
+    const safeDt = Math.max(0, Math.min(0.05, dt));
+    state.time += safeDt;
+
+    if (state.phase === "title") {
+      updateBattle(safeDt, true);
+    } else if (state.phase === "tap") {
+      state.timer = Math.max(0, state.timer - safeDt);
+      runCpuTap(safeDt);
+      updateBonusRings(safeDt);
+      if (state.timer <= 0) {
+        enterPlacePhase();
+      }
+    } else if (state.phase === "countdown") {
+      state.timer = Math.max(0, state.timer - safeDt);
+      const shown = Math.ceil(state.timer / 0.7);
+      if (shown !== lastCountdownShown && shown >= 1 && shown <= 3) {
+        lastCountdownShown = shown;
+        Sound.playCountdown(shown);
+      }
+      if (state.timer <= 0) {
+        Sound.playCountdown(0);
+        enterBattlePhase();
+      }
+    } else if (state.phase === "battle") {
+      updateBattle(safeDt, false);
+    }
+
+    updateSpringsAndFx(safeDt);
+
+    uiEmitAccum += safeDt;
+    if (uiEmitAccum >= 0.08) {
+      emitUI(false);
+    }
+  }
+
+  function loop(ts) {
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    step(dt);
+    Renderer.render(state);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  global.PaperEngine = {
+    state,
+    init,
+    step,
+    startMatch,
+    goToTitle,
+    setDifficulty,
+    handleCanvasTap,
+    tapMine,
+    selectUnit,
+    upgradeMine,
+    handleGridTap,
+    toggleReady
+  };
+})(window);
