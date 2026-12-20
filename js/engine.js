@@ -83,6 +83,9 @@
     cpuTapAccum: 0,
     cpuPlacedThisRound: false,
     demoTimer: 0,
+    demoEndDelay: 0,
+    demoLastMap: null,
+    demoLastPair: null,
     players: {
       p1: makePlayer("p1"),
       p2: makePlayer("p2")
@@ -170,8 +173,7 @@
     if (choice === "random" || MAP_BY_ID[choice]) {
       state.selectedMap = choice;
       if (state.phase === "title") {
-        state.mapId = choice === "random" ? pickRandomMapId() : choice;
-        resetBridgeFlags();
+        initDemoBattle();
       }
       emitUI(true);
     }
@@ -317,30 +319,187 @@
     state.shatterPieces.length = 0;
   }
 
+  const DEMO_THEMES = [
+    {
+      id: "allstar",
+      label: "総力乱戦",
+      squads: [
+        { type: "shield", count: 2, row: 0 },
+        { type: "infantry", count: 2, row: 0 },
+        { type: "cavalry", count: 2, row: 0 },
+        { type: "archer", count: 2, row: 2 },
+        { type: "mage", count: 2, row: 2 },
+        { type: "catapult", count: 1, row: 2 },
+        { type: "dragon", count: 1, row: 1 }
+      ]
+    },
+    {
+      id: "cavalry_rush",
+      label: "騎馬突撃",
+      squads: [
+        { type: "cavalry", count: 3, row: 0 },
+        { type: "cavalry", count: 2, row: 0 },
+        { type: "cavalry", count: 2, row: 1 },
+        { type: "infantry", count: 2, row: 0 },
+        { type: "archer", count: 2, row: 2 },
+        { type: "archer", count: 2, row: 2 }
+      ]
+    },
+    {
+      id: "siege_wall",
+      label: "盾壁包囲",
+      squads: [
+        { type: "shield", count: 3, row: 0 },
+        { type: "shield", count: 2, row: 0 },
+        { type: "shield", count: 2, row: 0 },
+        { type: "catapult", count: 1, row: 2 },
+        { type: "catapult", count: 1, row: 2 },
+        { type: "mage", count: 2, row: 1 }
+      ]
+    },
+    {
+      id: "sky_duel",
+      label: "竜と対空弓",
+      squads: [
+        { type: "dragon", count: 1, row: 1 },
+        { type: "dragon", count: 1, row: 1 },
+        { type: "archer", count: 3, row: 2 },
+        { type: "archer", count: 2, row: 2 },
+        { type: "shield", count: 2, row: 0 },
+        { type: "infantry", count: 2, row: 0 }
+      ]
+    },
+    {
+      id: "swarms",
+      label: "歩兵大行進",
+      squads: [
+        { type: "infantry", count: 3, row: 0 },
+        { type: "infantry", count: 3, row: 0 },
+        { type: "infantry", count: 2, row: 1 },
+        { type: "shield", count: 2, row: 0 },
+        { type: "archer", count: 2, row: 2 },
+        { type: "archer", count: 2, row: 2 },
+        { type: "mage", count: 1, row: 2 }
+      ]
+    },
+    {
+      id: "mage_storm",
+      label: "魔法陣戦",
+      squads: [
+        { type: "shield", count: 2, row: 0 },
+        { type: "shield", count: 2, row: 0 },
+        { type: "mage", count: 2, row: 1 },
+        { type: "mage", count: 2, row: 2 },
+        { type: "mage", count: 2, row: 2 },
+        { type: "catapult", count: 1, row: 2 },
+        { type: "cavalry", count: 2, row: 1 }
+      ]
+    }
+  ];
+
+  function shuffleArr(arr) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
+  }
+
+  function pickDemoMapId() {
+    if (state.selectedMap && state.selectedMap !== "random") return state.selectedMap;
+    const pool = MAPS.filter(function (m) { return m.id !== state.demoLastMap; });
+    const src = pool.length > 0 ? pool : MAPS;
+    return src[Math.floor(Math.random() * src.length)].id;
+  }
+
+  function pickDemoThemePair() {
+    const p1Idx = Math.floor(Math.random() * DEMO_THEMES.length);
+    let p2Idx;
+    // Favor asymmetric matchups (~75%) so every skirmish feels unpredictable
+    if (Math.random() < 0.75) {
+      const offset = 1 + Math.floor(Math.random() * (DEMO_THEMES.length - 1));
+      p2Idx = (p1Idx + offset) % DEMO_THEMES.length;
+    } else {
+      p2Idx = p1Idx;
+    }
+    const pairKey = DEMO_THEMES[p1Idx].id + ":" + DEMO_THEMES[p2Idx].id;
+    if (pairKey === state.demoLastPair) {
+      p2Idx = (p2Idx + 1) % DEMO_THEMES.length;
+    }
+    state.demoLastPair = DEMO_THEMES[p1Idx].id + ":" + DEMO_THEMES[p2Idx].id;
+    return { p1: DEMO_THEMES[p1Idx], p2: DEMO_THEMES[p2Idx] };
+  }
+
   function initDemoBattle() {
     state.units.length = 0;
     clearFx();
-    state.mapId = state.selectedMap && state.selectedMap !== "random" ? state.selectedMap : pickRandomMapId();
+    state.mapId = pickDemoMapId();
+    state.demoLastMap = state.mapId;
     state.timeScale = 1;
     state.hitstop = 0;
     state.koTimer = 0;
+    state.demoEndDelay = 0;
     resetBridgeFlags();
     state.players.p1 = makePlayer("p1");
     state.players.p2 = makePlayer("p2");
     state.players.p1.castleHp = CONST.CASTLE_MAX_HP;
     state.players.p2.castleHp = CONST.CASTLE_MAX_HP;
+
     const L = Renderer.getLayout();
-    const demoTypes = ["infantry", "shield", "archer", "cavalry", "mage", "catapult", "dragon"];
+    const pair = pickDemoThemePair();
+    const preferredCols = state.mapId === "single"
+      ? [1, 2, 3, 0, 4]
+      : state.mapId === "twin"
+        ? [0, 1, 3, 4, 2]
+        : [0, 1, 2, 3, 4];
+
     for (const team of ["p1", "p2"]) {
-      for (let i = 0; i < 7; i++) {
-        const type = demoTypes[i];
-        const def = UNIT_MAP[type];
-        const col = i % 5;
-        const row = (type === "archer" || type === "mage" || type === "catapult") ? 2 : (i >= 5 ? 1 : 0);
-        const cell = Renderer.getCellCenter(team, row, col);
-        const count = (type === "dragon" || type === "catapult") ? 1 : 2;
+      const theme = pair[team];
+      const used = {};
+      for (let i = 0; i < theme.squads.length; i++) {
+        const sq = theme.squads[i];
+        const def = UNIT_MAP[sq.type];
+        if (!def) continue;
+        // Prefer bridge-aligned columns with randomized order for organic variety
+        const colOrder = shuffleArr(preferredCols.slice(0, state.mapId === "three" ? 5 : 4))
+          .concat(shuffleArr(preferredCols.slice(state.mapId === "three" ? 5 : 4)));
+        let chosenRow = sq.row;
+        let chosenCol = colOrder[0];
+        let found = false;
+        const rowTry = [sq.row, 1, 0, 2];
+        for (let ri = 0; ri < rowTry.length && !found; ri++) {
+          const r = rowTry[ri];
+          for (let ci = 0; ci < colOrder.length; ci++) {
+            const c = colOrder[ci];
+            const key = r + ":" + c;
+            if (!used[key]) {
+              used[key] = true;
+              chosenRow = r;
+              chosenCol = c;
+              found = true;
+              break;
+            }
+          }
+        }
+        const cell = Renderer.getCellCenter(team, chosenRow, chosenCol);
+        const jitterX = (Math.random() - 0.5) * 14;
+        const jitterY = (Math.random() - 0.5) * 10;
+        const count = sq.count;
         for (let k = 0; k < count; k++) {
-          state.units.push(createUnitEntity(team, def, cell.x + (k - (count - 1) * 0.5) * 14, cell.y, row, col, null));
+          const spread = (count === 1) ? 0 : (k - (count - 1) * 0.5) * 15;
+          const stagY = (count === 3 && k === 1) ? (team === "p1" ? -9 : 9) : 0;
+          state.units.push(createUnitEntity(
+            team,
+            def,
+            cell.x + jitterX + spread,
+            cell.y + jitterY + stagY,
+            chosenRow,
+            chosenCol,
+            null
+          ));
         }
       }
     }
@@ -1681,7 +1840,13 @@
       state.demoTimer += dt;
       const p1Alive = state.units.some(function (u) { return u.team === "p1"; });
       const p2Alive = state.units.some(function (u) { return u.team === "p2"; });
-      if (!p1Alive || !p2Alive || state.demoTimer > 14) {
+      if (!p1Alive || !p2Alive) {
+        // Brief afterglow pause so winners march on & shards settle before next random skirmish
+        state.demoEndDelay = (state.demoEndDelay || 0) + dt;
+        if (state.demoEndDelay >= 2.2) {
+          initDemoBattle();
+        }
+      } else if (state.demoTimer > 18) {
         initDemoBattle();
       }
       return;
