@@ -1256,7 +1256,7 @@
           c.restore();
         } else {
           const bounce = slot.bounce != null ? slot.bounce : 1;
-          drawSquadPreview(c, cell.x, cell.y, slot, team, bounce, time);
+          drawSquadPreview(c, cell.x, cell.y, slot, team, bounce, time, h);
 
           // Tiny × recall badge in corner (if not ready-locked)
           if (!playerState.ready) {
@@ -1293,23 +1293,25 @@
     return [{ x: -12.5, y: -10.5 }, { x: 12.5, y: -10.5 }, { x: -12.5, y: 10.5 }, { x: 12.5, y: 10.5 }];
   }
 
-  function drawSquadPreview(c, cx, cy, slot, team, bounce, time) {
+  function drawSquadPreview(c, cx, cy, slot, team, bounce, time, cellH) {
     const unitDef = UNIT_MAP[slot.type];
     if (!unitDef) return;
     const count = slot.survivor && slot.count ? slot.count : unitDef.squadSize;
     const offsets = getSquadOffsets(count);
     const dir = team === "p1" ? -1 : 1;
+    // Dynamically fit preview tokens cleanly inside shorter cells on compact phones (e.g. 375×667)
+    const fit = cellH ? Math.min(1, Math.max(0.58, cellH / 52)) : 1;
 
     for (let i = 0; i < offsets.length; i++) {
       const o = offsets[i];
-      const oy = team === "p1" ? o.y : -o.y;
+      const oy = (team === "p1" ? o.y : -o.y) * fit;
       drawUnitShape(c, {
         type: unitDef.id,
         team,
-        x: cx + o.x,
+        x: cx + o.x * (fit < 0.9 ? Math.max(0.88, fit * 1.18) : 1),
         y: cy + oy,
         dir,
-        scale: bounce,
+        scale: bounce * fit,
         walkPhase: time * 2.0 + i * 1.1,
         flash: 0,
         armRecoil: 0,
@@ -1323,7 +1325,7 @@
     if (slot.survivor) {
       c.fillStyle = COLORS.ready;
       c.beginPath();
-      c.arc(cx - 21, cy + (team === "p1" ? -19 : 19), 3.4, 0, Math.PI * 2);
+      c.arc(cx - 21 * Math.max(0.85, fit), cy + (team === "p1" ? -19 : 19) * fit, 3.4 * Math.max(0.82, fit), 0, Math.PI * 2);
       c.fill();
     }
   }

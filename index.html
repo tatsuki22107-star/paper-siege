@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ペーパーシージ">
   <title>ペーパーシージ - Paper Siege</title>
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=10">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=10">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=10">
-  <link rel="manifest" href="./manifest.json?v=10">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=11">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=11">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=11">
+  <link rel="manifest" href="./manifest.json?v=11">
+  <link rel="stylesheet" href="./style.css?v=11">
 </head>
 <body>
   <div class="ios-pwa-blur-fix" aria-hidden="true"></div>
@@ -118,7 +118,7 @@
 
       <!-- ラウンド間ワンクッションカード -->
       <section id="intermission-screen" class="intermission-screen hidden" aria-label="つぎのラウンド">
-        <div class="intermission-card">
+        <div class="intermission-card card-paper">
           <div class="intermission-sub-top hidden" id="intermission-top-note">R1 おわり · つぎは連打</div>
           <h2 class="intermission-title" id="intermission-title">R1 おわり</h2>
           <p class="intermission-summary" id="intermission-summary">のこり兵力 青0 / 赤0</p>
@@ -127,73 +127,132 @@
         </div>
       </section>
 
-      <!-- タイトル画面（オーバーレイ・背景はライブデモ戦闘） -->
+      <!-- タイトル画面（中央の川・橋デモを見せる上下スプリット構成） -->
       <section id="title-screen" class="title-screen" aria-label="タイトル画面">
-        <div class="title-card">
+        <button type="button" class="mini-icon-btn title-audio-btn" id="btn-audio-title" aria-label="おと"></button>
+
+        <!-- 上部：エンブレム＋活版印刷風ロゴプレート -->
+        <header class="title-header">
           <div class="title-emblem" aria-hidden="true">
-            <svg viewBox="0 0 112 56" width="112" height="56">
+            <svg viewBox="0 0 112 52" width="96" height="45">
               <!-- Red papercraft castle (left) -->
-              <g transform="translate(8,8)">
-                <rect x="0" y="14" width="32" height="24" rx="4" fill="#C24B45" stroke="#F9F5EC" stroke-width="2"/>
-                <rect x="3" y="8" width="6" height="8" rx="1.5" fill="#C24B45"/>
-                <rect x="13" y="8" width="6" height="8" rx="1.5" fill="#C24B45"/>
-                <rect x="23" y="8" width="6" height="8" rx="1.5" fill="#C24B45"/>
-                <path d="M12 38v-9a4 4 0 0 1 8 0v9z" fill="#8F322E"/>
+              <g transform="translate(8,7)">
+                <rect x="0" y="13" width="32" height="23" rx="3.5" fill="#C24B45" stroke="#F9F5EC" stroke-width="2"/>
+                <rect x="3" y="7" width="6" height="8" rx="1.2" fill="#C24B45"/>
+                <rect x="13" y="7" width="6" height="8" rx="1.2" fill="#C24B45"/>
+                <rect x="23" y="7" width="6" height="8" rx="1.2" fill="#C24B45"/>
+                <path d="M12 36v-9a4 4 0 0 1 8 0v9z" fill="#8F322E"/>
               </g>
               <!-- Blue papercraft castle (right) -->
-              <g transform="translate(72,8)">
-                <rect x="0" y="14" width="32" height="24" rx="4" fill="#2F5E9E" stroke="#F9F5EC" stroke-width="2"/>
-                <rect x="3" y="8" width="6" height="8" rx="1.5" fill="#2F5E9E"/>
-                <rect x="13" y="8" width="6" height="8" rx="1.5" fill="#2F5E9E"/>
-                <rect x="23" y="8" width="6" height="8" rx="1.5" fill="#2F5E9E"/>
-                <path d="M12 38v-9a4 4 0 0 1 8 0v9z" fill="#1E4170"/>
+              <g transform="translate(72,7)">
+                <rect x="0" y="13" width="32" height="23" rx="3.5" fill="#2F5E9E" stroke="#F9F5EC" stroke-width="2"/>
+                <rect x="3" y="7" width="6" height="8" rx="1.2" fill="#2F5E9E"/>
+                <rect x="13" y="7" width="6" height="8" rx="1.2" fill="#2F5E9E"/>
+                <rect x="23" y="7" width="6" height="8" rx="1.2" fill="#2F5E9E"/>
+                <path d="M12 36v-9a4 4 0 0 1 8 0v9z" fill="#1E4170"/>
               </g>
-              <!-- Center die-cut gold shield emblem -->
-              <path d="M56 7 L73 13 V26.5 C73 36.2 65.4 43.2 56 47 C46.6 43.2 39 36.2 39 26.5 V13 Z" fill="#D89F22" stroke="#F9F5EC" stroke-width="3.2" stroke-linejoin="round"/>
-              <path d="M56 14 V38 M47.5 24 H64.5" stroke="#F9F5EC" stroke-width="3.4" stroke-linecap="round"/>
+              <!-- Center brass shield medallion -->
+              <path d="M56 5 L73 11 V24.5 C73 34.2 65.4 41.2 56 45 C46.6 41.2 39 34.2 39 24.5 V11 Z" fill="#D89F22" stroke="#F9F5EC" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M56 12 V36 M47.5 22 H64.5" stroke="#F9F5EC" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
           </div>
-          <h1 class="title-logo">ペーパーシージ</h1>
-          <p class="title-sub">PAPER SIEGE</p>
+          <div class="title-logo-plate card-paper">
+            <h1 class="title-logo">ペーパーシージ</h1>
+            <div class="title-ornament" aria-hidden="true">
+              <span class="orn-line"></span>
+              <span class="orn-diamond"></span>
+              <span class="orn-text">PAPER SIEGE</span>
+              <span class="orn-diamond"></span>
+              <span class="orn-line"></span>
+            </div>
+          </div>
+        </header>
 
+        <!-- 中央：ライブデモ戦場の窓（川と橋の交戦が見える） -->
+        <div class="title-open-window" aria-hidden="true"></div>
+
+        <!-- 下部：厚紙・駒トレイ風の操作パネル -->
+        <div class="title-tray card-paper">
           <div class="title-buttons">
             <button type="button" class="primary-btn btn-2p" id="btn-start-2p">
-              2人であそぶ
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="6.2" cy="6.2" r="2.6" fill="currentColor" opacity="0.92"/>
+                <path d="M2.6 15.6c0-2.5 1.6-4.2 3.6-4.2s3.6 1.7 3.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="13.8" cy="6.2" r="2.6" fill="#E8C367"/>
+                <path d="M10.2 15.6c0-2.5 1.6-4.2 3.6-4.2s3.6 1.7 3.6 4.2" fill="none" stroke="#E8C367" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span>2人であそぶ</span>
             </button>
             <button type="button" class="primary-btn btn-cpu" id="btn-start-cpu">
-              CPUとあそぶ
+              <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="4" y="5" width="12" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="8" cy="10" r="1.3" fill="currentColor"/>
+                <circle cx="12" cy="10" r="1.3" fill="currentColor"/>
+                <line x1="10" y1="2.2" x2="10" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <span>CPUとあそぶ</span>
             </button>
           </div>
 
-          <div class="diff-selector" role="radiogroup" aria-label="CPUのつよさ">
-            <button type="button" class="diff-pill" data-diff="easy">よわい</button>
-            <button type="button" class="diff-pill active" data-diff="normal">ふつう</button>
-            <button type="button" class="diff-pill" data-diff="hard">つよい</button>
-          </div>
+          <div class="tray-settings">
+            <div class="tray-row">
+              <span class="tray-label">CPU</span>
+              <div class="diff-selector tray-slot-group" role="radiogroup" aria-label="CPUのつよさ">
+                <button type="button" class="diff-pill tray-chip" data-diff="easy">
+                  <span class="chip-pips" aria-hidden="true"><i></i></span>
+                  <span>よわい</span>
+                </button>
+                <button type="button" class="diff-pill tray-chip active" data-diff="normal">
+                  <span class="chip-pips" aria-hidden="true"><i></i><i></i></span>
+                  <span>ふつう</span>
+                </button>
+                <button type="button" class="diff-pill tray-chip" data-diff="hard">
+                  <span class="chip-pips" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span>つよい</span>
+                </button>
+              </div>
+            </div>
 
-          <div class="map-selector" role="radiogroup" aria-label="戦場マップ">
-            <button type="button" class="map-pill active" data-map="random">ランダム</button>
-            <button type="button" class="map-pill" data-map="three">3本橋</button>
-            <button type="button" class="map-pill" data-map="single">1本橋</button>
-            <button type="button" class="map-pill" data-map="twin">2本橋</button>
-          </div>
-
-          <div class="title-footer">
-            <button type="button" class="mini-icon-btn" id="btn-audio-title" aria-label="おと"></button>
+            <div class="tray-row">
+              <span class="tray-label">マップ</span>
+              <div class="map-selector tray-slot-group" role="radiogroup" aria-label="戦場マップ">
+                <button type="button" class="map-pill tray-chip active" data-map="random">
+                  <span class="map-glyph" aria-hidden="true">✦</span>
+                  <span>ランダム</span>
+                </button>
+                <button type="button" class="map-pill tray-chip" data-map="three">
+                  <span class="map-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span>3本橋</span>
+                </button>
+                <button type="button" class="map-pill tray-chip" data-map="single">
+                  <span class="map-bars" aria-hidden="true"><i class="wide"></i></span>
+                  <span>1本橋</span>
+                </button>
+                <button type="button" class="map-pill tray-chip" data-map="twin">
+                  <span class="map-bars" aria-hidden="true"><i></i><i></i></span>
+                  <span>2本橋</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 勝敗リザルト画面 -->
+      <!-- 勝敗リザルト画面（ボードゲーム・スコアシート風） -->
       <section id="result-screen" class="result-screen hidden" aria-label="けっか">
-        <div class="result-card" id="result-card">
-          <div class="result-crown" id="result-badge" aria-hidden="true"></div>
-          <h2 class="result-title" id="result-title">青軍の勝ち！</h2>
+        <div class="result-card card-paper" id="result-card">
+          <div class="result-ribbon">
+            <div class="result-crown" id="result-badge" aria-hidden="true"></div>
+            <div class="result-title-wrap">
+              <span class="result-kicker">MATCH RESULT</span>
+              <h2 class="result-title" id="result-title">青軍の勝ち！</h2>
+            </div>
+          </div>
           <p class="result-stats" id="result-stats">R4 決着 · 3本橋</p>
 
           <div class="stats-board" aria-label="戦績">
             <div class="stats-head">
-              <span class="stats-col-label"></span>
+              <span class="stats-col-label">項目</span>
               <span class="stats-team-chip chip-blue" id="stats-p1-name">1P</span>
               <span class="stats-team-chip chip-red" id="stats-p2-name">CPU</span>
             </div>
@@ -223,15 +282,15 @@
     </div>
   </div>
 
-  <script src="./js/data.js?v=10"></script>
-  <script src="./js/sound.js?v=10"></script>
-  <script src="./js/renderer.js?v=10"></script>
-  <script src="./js/engine.js?v=10"></script>
-  <script src="./js/ui.js?v=10"></script>
+  <script src="./js/data.js?v=11"></script>
+  <script src="./js/sound.js?v=11"></script>
+  <script src="./js/renderer.js?v=11"></script>
+  <script src="./js/engine.js?v=11"></script>
+  <script src="./js/ui.js?v=11"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js?v=10").catch(function () {});
+        navigator.serviceWorker.register("./sw.js?v=11").catch(function () {});
       });
     }
   </script>
